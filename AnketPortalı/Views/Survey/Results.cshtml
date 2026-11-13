@@ -1,0 +1,42 @@
+@model AnketPortal.Models.Survey
+
+@{
+    ViewData["Title"] = "Anket Sonuçları";
+    var counts = (Dictionary<int, int>)ViewBag.Counts;
+}
+
+<div class="container mt-4">
+    <h2>@Model.Title - Sonuçlar</h2>
+
+    @foreach (var question in Model.Questions.Where(q => q.Options.Any()))
+    {
+        var total = question.Options.Sum(o => counts.ContainsKey(o.Id) ? counts[o.Id] : 0);
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <strong>@question.Text</strong>
+                <span class="text-muted">(@total cevap)</span>
+            </div>
+            <div class="card-body">
+                @foreach (var option in question.Options)
+                {
+                    var count = counts.ContainsKey(option.Id) ? counts[option.Id] : 0;
+                    var percent = total == 0 ? 0 : (int)Math.Round(count * 100.0 / total);
+
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between">
+                            <span>@option.Text</span>
+                            <span>@count (%@percent)</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" role="progressbar" style="width: @percent%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Ankete Dön</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+</div>

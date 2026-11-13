@@ -1,0 +1,66 @@
+@model AnketPortal.Models.Survey
+
+@{
+    ViewData["Title"] = "Anket Detayı";
+}
+
+<div class="container mt-4">
+    <h2>@Model.Title</h2>
+    <p class="text-muted">@Model.Description</p>
+
+    <div class="mb-4">
+        <a asp-action="Respond" asp-route-id="@Model.Id" class="btn btn-success">Ankete Katıl</a>
+        <a asp-action="Results" asp-route-id="@Model.Id" class="btn btn-secondary">Sonuçlar</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+
+    <h4>Sorular</h4>
+
+    @if (!Model.Questions.Any())
+    {
+        <p>Bu ankette henüz soru yok. Aşağıdan ekleyebilirsin.</p>
+    }
+
+    @foreach (var question in Model.Questions)
+    {
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@question.Text</strong>
+                <form asp-controller="Question" asp-action="Delete" method="post" class="m-0">
+                    <input type="hidden" name="id" value="@question.Id" />
+                    <input type="hidden" name="surveyId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Soruyu Sil</button>
+                </form>
+            </div>
+            <div class="card-body">
+                <ul class="list-group mb-3">
+                    @foreach (var option in question.Options)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            @option.Text
+                            <form asp-controller="Option" asp-action="Delete" method="post" class="m-0">
+                                <input type="hidden" name="id" value="@option.Id" />
+                                <input type="hidden" name="surveyId" value="@Model.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+
+                <form asp-controller="Option" asp-action="Add" method="post" class="d-flex gap-2">
+                    <input type="hidden" name="questionId" value="@question.Id" />
+                    <input type="hidden" name="surveyId" value="@Model.Id" />
+                    <input type="text" name="text" class="form-control" placeholder="Yeni seçenek" required />
+                    <button type="submit" class="btn btn-primary">Seçenek Ekle</button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <h5 class="mt-4">Yeni Soru Ekle</h5>
+    <form asp-controller="Question" asp-action="Add" method="post" class="d-flex gap-2">
+        <input type="hidden" name="surveyId" value="@Model.Id" />
+        <input type="text" name="text" class="form-control" placeholder="Soru metni" required />
+        <button type="submit" class="btn btn-success">Soru Ekle</button>
+    </form>
+</div>
