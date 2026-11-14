@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AnketPortal.Controllers
 {
+    // Genel (ziyaretçi) arayüzü: aktif anketleri listeler, katılmayı ve sonuçları gösterir.
+    // Anket yönetimi (ekle/düzenle/sil) Areas/Admin altındadır ve giriş gerektirir.
     public class SurveyController : Controller
     {
         private readonly IRepository<Survey> _surveyRepository;
@@ -16,7 +18,6 @@ namespace AnketPortal.Controllers
             _answerRepository = answerRepository;
         }
 
-        // Soruları ve seçenekleri de getiren ortak sorgu (Include/ThenInclude)
         private Survey? GetSurveyWithDetails(int id)
         {
             return _surveyRepository.Query()
@@ -25,80 +26,16 @@ namespace AnketPortal.Controllers
                 .FirstOrDefault(s => s.Id == id);
         }
 
-        // ---------- Listeleme ----------
+        // Sadece aktif anketler görünür
         public IActionResult Index()
         {
-            return View(_surveyRepository.GetAll());
+            var surveys = _surveyRepository.Query()
+                .Where(s => s.IsActive)
+                .OrderByDescending(s => s.CreatedDate)
+                .ToList();
+            return View(surveys);
         }
 
-        // ---------- Ekleme ----------
-        [HttpGet]
-        public IActionResult Create()
-        {
-            return View();
-        }
-
-        [HttpPost]
-        public IActionResult Create(Survey survey)
-        {
-            if (ModelState.IsValid)
-            {
-                _surveyRepository.Add(survey);
-                _surveyRepository.Save();
-                return RedirectToAction("Details", new { id = survey.Id });
-            }
-            return View(survey);
-        }
-
-        // ---------- Düzenleme ----------
-        [HttpGet]
-        public IActionResult Edit(int id)
-        {
-            var survey = _surveyRepository.GetById(id);
-            if (survey == null) return NotFound();
-            return View(survey);
-        }
-
-        [HttpPost]
-        public IActionResult Edit(int id, Survey survey)
-        {
-            if (id != survey.Id) return BadRequest();
-
-            if (ModelState.IsValid)
-            {
-                _surveyRepository.Update(survey);
-                _surveyRepository.Save();
-                return RedirectToAction("Index");
-            }
-            return View(survey);
-        }
-
-        // ---------- Silme ----------
-        [HttpGet]
-        public IActionResult Delete(int id)
-        {
-            var survey = _surveyRepository.GetById(id);
-            if (survey == null) return NotFound();
-            return View(survey);
-        }
-
-        [HttpPost, ActionName("Delete")]
-        public IActionResult DeleteConfirmed(int id)
-        {
-            _surveyRepository.Delete(id);
-            _surveyRepository.Save();
-            return RedirectToAction("Index");
-        }
-
-        // ---------- Detay (soru ve seçenek yönetimi) ----------
-        public IActionResult Details(int id)
-        {
-            var survey = GetSurveyWithDetails(id);
-            if (survey == null) return NotFound();
-            return View(survey);
-        }
-
-        // ---------- Ankete katılma ----------
         [HttpGet]
         public IActionResult Respond(int id)
         {
@@ -113,8 +50,8 @@ namespace AnketPortal.Controllers
         {
             var survey = GetSurveyWithDetails(id);
             if (survey == null) return NotFound();
+            if (!survey.IsActive) return RedirectToAction("Index");
 
-            // Sadece bu ankete ait seçenekleri kabul et
             var validOptionIds = survey.Questions
                 .SelectMany(q => q.Options)
                 .Select(o => o.Id)
@@ -132,13 +69,11 @@ namespace AnketPortal.Controllers
             return RedirectToAction("Results", new { id });
         }
 
-        // ---------- Sonuçlar ----------
         public IActionResult Results(int id)
         {
             var survey = GetSurveyWithDetails(id);
             if (survey == null) return NotFound();
 
-            // Seçenek Id'si -> kaç kişi seçmiş
             var counts = _answerRepository.Query()
                 .GroupBy(a => a.OptionId)
                 .Select(g => new { OptionId = g.Key, Count = g.Count() })

@@ -12,5 +12,16 @@ namespace AnketPortal.Models
         public DbSet<Question> Questions { get; set; }
         public DbSet<Option> Options { get; set; }
         public DbSet<Answer> Answers { get; set; }
+        public DbSet<AdminUser> AdminUsers { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Aynı kullanıcı adıyla iki yönetici olmasın
+            modelBuilder.Entity<AdminUser>()
+                .HasIndex(u => u.UserName)
+                .IsUnique();
+        }
     }
 }

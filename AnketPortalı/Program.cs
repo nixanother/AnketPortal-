@@ -1,5 +1,7 @@
+using AnketPortal.Helpers;
 using AnketPortal.Models;
 using AnketPortal.Models.Repositories;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,10 +13,38 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     }));
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
+// Cookie tabanlı oturum açma ve yetkilendirme
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.Cookie.HttpOnly = true;
+    });
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Açılışta bekleyen migration'ları uygular ve ilk yönetici hesabını oluşturur
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+
+    if (!db.AdminUsers.Any())
+    {
+        db.AdminUsers.Add(new AdminUser
+        {
+            UserName = "admin",
+            PasswordHash = PasswordHelper.Hash("Admin123!"), // İlk girişten sonra değiştirmen önerilir
+            Role = "Admin"
+        });
+        db.SaveChanges();
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -27,11 +57,19 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Sıra önemli: önce kimlik doğrulama, sonra yetkilendirme
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
 
-// Uygulama doğrudan anket listesiyle açılır
+// Yönetici paneli: /Admin/...
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+// Genel arayüz: açılışta anket listesi
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Survey}/{action=Index}/{id?}")

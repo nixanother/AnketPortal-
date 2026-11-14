@@ -1,0 +1,47 @@
+@model DashboardViewModel
+
+@{
+    ViewData["Title"] = "Genel Bakış";
+}
+
+<h2>Genel Bakış</h2>
+
+<div class="row g-3 my-3">
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="text-muted">Toplam Anket</div><div class="number">@Model.SurveyCount</div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="text-muted">Aktif Anket</div><div class="number">@Model.ActiveSurveyCount</div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="text-muted">Toplam Soru</div><div class="number">@Model.QuestionCount</div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card"><div class="text-muted">Toplam Cevap</div><div class="number">@Model.AnswerCount</div></div>
+    </div>
+</div>
+
+<h4 class="mt-4">Son Eklenen Anketler</h4>
+@if (!Model.LatestSurveys.Any())
+{
+    <p class="text-muted">Henüz anket yok. <a asp-controller="Surveys" asp-action="Create">İlk anketi oluştur.</a></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Başlık</th><th>Tarih</th><th>Durum</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var survey in Model.LatestSurveys)
+            {
+                <tr>
+                    <td>@survey.Title</td>
+                    <td>@survey.CreatedDate.ToShortDateString()</td>
+                    <td>@(survey.IsActive ? "Aktif" : "Pasif")</td>
+                    <td><a asp-controller="Surveys" asp-action="Details" asp-route-id="@survey.Id" class="btn btn-sm btn-info">Yönet</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

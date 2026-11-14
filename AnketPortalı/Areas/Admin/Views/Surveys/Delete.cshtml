@@ -1,0 +1,17 @@
+@model Survey
+
+@{
+    ViewData["Title"] = "Anketi Sil";
+}
+
+<h2>Anketi Sil</h2>
+
+<div class="alert alert-danger mt-3">
+    <strong>@Model.Title</strong> anketini silmek istediğine emin misin? Ankete ait tüm sorular, seçenekler ve cevaplar da silinir.
+</div>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" name="id" value="@Model.Id" />
+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+</form>

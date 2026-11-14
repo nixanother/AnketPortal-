@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Yönetim Paneli</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        body { margin-bottom: 0; }
+        .admin-wrap { display: flex; min-height: 100vh; }
+        .admin-sidebar { width: 230px; background: #1e1b4b; color: #ffffff; padding: 1.25rem 1rem; flex-shrink: 0; }
+        .admin-sidebar .brand { font-weight: 700; font-size: 1.15rem; margin-bottom: 1.5rem; display: block; color: #ffffff; text-decoration: none; }
+        .admin-sidebar a.item { display: block; color: rgba(255,255,255,0.8); padding: 0.6rem 0.9rem; border-radius: 10px; text-decoration: none; margin-bottom: 0.25rem; }
+        .admin-sidebar a.item:hover { background: rgba(255,255,255,0.12); color: #ffffff; }
+        .admin-main { flex: 1; padding: 1.5rem 2rem; min-width: 0; }
+        .admin-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .stat-card { padding: 1.25rem 1.5rem; }
+        .stat-card .number { font-size: 2.2rem; font-weight: 700; color: #4f46e5; }
+    </style>
+</head>
+<body>
+    <div class="admin-wrap">
+        <aside class="admin-sidebar">
+            <a class="brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">📊 Yönetim Paneli</a>
+            <a class="item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Genel Bakış</a>
+            <a class="item" asp-area="Admin" asp-controller="Surveys" asp-action="Index">Anketler</a>
+            <a class="item" asp-area="Admin" asp-controller="Surveys" asp-action="Create">Yeni Anket</a>
+            <hr style="border-color: rgba(255,255,255,0.2);" />
+            <a class="item" asp-area="" asp-controller="Survey" asp-action="Index">Siteyi Görüntüle</a>
+        </aside>
+
+        <div class="admin-main">
+            <div class="admin-topbar">
+                <span class="text-muted">Hoş geldin, <strong>@User.Identity?.Name</strong></span>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Çıkış Yap</button>
+                </form>
+            </div>
+
+            @RenderBody()
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

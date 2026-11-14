@@ -1,5 +1,7 @@
 html {
   font-size: 14px;
+  position: relative;
+  min-height: 100%;
 }
 
 @media (min-width: 768px) {
@@ -8,24 +10,116 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
 body {
   margin-bottom: 60px;
+  background: #f4f6fb;
+  color: #1f2937;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* Üst menü */
+.app-navbar {
+  background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.app-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.app-navbar .nav-link:hover {
+  color: #ffffff;
+}
+
+/* Başlıklar */
+h2 {
+  font-weight: 700;
+  color: #312e81;
+}
+
+/* Kartlar */
+.card {
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.07);
+}
+
+.card-header {
+  background: #eef2ff;
+  border-bottom: none;
+  border-radius: 16px 16px 0 0 !important;
+  color: #312e81;
+  padding: 0.9rem 1.25rem;
+}
+
+/* Tablolar */
+.table {
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.07);
+}
+
+.table thead th {
+  background: #4f46e5;
+  color: #ffffff;
+  border: none;
+}
+
+.table-bordered > :not(caption) > * > * {
+  border-color: #e5e7eb;
+}
+
+/* Butonlar */
+.btn {
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.btn-primary {
+  background: #4f46e5;
+  border-color: #4f46e5;
+}
+
+.btn-primary:hover {
+  background: #4338ca;
+  border-color: #4338ca;
+}
+
+/* Form alanları */
+.form-control {
+  border-radius: 10px;
+  border-color: #d1d5db;
+}
+
+.form-control:focus,
+.btn:focus,
+.btn:active:focus,
+.form-check-input:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+}
+
+.list-group-item {
+  border-color: #eef0f6;
+}
+
+/* Sonuç çubukları */
+.progress {
+  height: 14px;
+  border-radius: 8px;
+  background: #e5e7eb;
+}
+
+.progress-bar {
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+}
+
+/* Alt bilgi */
+.footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  line-height: 60px;
+  text-align: center;
 }
