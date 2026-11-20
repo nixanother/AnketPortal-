@@ -1,31 +1,28 @@
 using System.Security.Cryptography;
+using System.Text;
 
 namespace AnketPortal.Helpers
 {
-    // Şifreleri PBKDF2 ile tuzlayıp hash'ler; veritabanında düz şifre tutulmaz
+    // Şifreyi MD5 + salt ile hash'ler. Veritabanına düz şifre yazılmaz.
+    // Salt değeri appsettings.json içindeki "AppSettings:MD5Salt" alanından gelir.
     public static class PasswordHelper
     {
-        private const int SaltSize = 16;
-        private const int KeySize = 32;
-        private const int Iterations = 100_000;
-
-        public static string Hash(string password)
+        // Örnek: şifre "123", salt "Ank3t!P0rtal_2026"
+        //   -> "123Ank3t!P0rtal_2026" metninin MD5'i alınır
+        //   -> 32 karakterlik bir hash çıkar: "A1B2C3..." gibi
+        public static string Hash(string password, string salt)
         {
-            var salt = RandomNumberGenerator.GetBytes(SaltSize);
-            var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
-            return $"{Convert.ToBase64String(salt)}.{Convert.ToBase64String(key)}";
+            string saltedPassword = password + salt;                      // pass + salt
+            byte[] bytes = Encoding.UTF8.GetBytes(saltedPassword);        // metni byte dizisine çevir
+            byte[] hashBytes = MD5.HashData(bytes);                       // MD5 hesapla (16 byte)
+            return Convert.ToHexString(hashBytes);                        // 32 karakterlik hex metne çevir
         }
 
-        public static bool Verify(string password, string storedHash)
+        // Girişte: kullanıcının yazdığı şifre aynı yöntemle hash'lenir
+        // ve veritabanındaki hash ile karşılaştırılır.
+        public static bool Verify(string password, string salt, string storedHash)
         {
-            var parts = storedHash.Split('.');
-            if (parts.Length != 2) return false;
-
-            var salt = Convert.FromBase64String(parts[0]);
-            var expected = Convert.FromBase64String(parts[1]);
-            var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
-
-            return CryptographicOperations.FixedTimeEquals(actual, expected);
+            return Hash(password, salt) == storedHash;
         }
     }
 }

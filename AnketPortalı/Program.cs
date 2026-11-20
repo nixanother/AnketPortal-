@@ -21,6 +21,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.Cookie.HttpOnly = true;
+        options.SlidingExpiration = true; // kullanıcı siteyi kullandıkça süre yenilenir
     });
 
 // Add services to the container.
@@ -36,12 +37,14 @@ using (var scope = app.Services.CreateScope())
 
     if (!db.Users.Any(u => u.Role == "Admin"))
     {
+        // Şifre MD5 + salt ile hash'lenir; salt appsettings.json'dan okunur
+        var salt = builder.Configuration["AppSettings:MD5Salt"]!;
         db.Users.Add(new User
         {
             FullName = "Site Yoneticisi",
             UserName = "admin",
             Email = "admin@anketportali.com",
-            Password = PasswordHelper.Hash("Admin123!"),
+            Password = PasswordHelper.Hash("Admin123!", salt),
             Role = "Admin"
         });
         db.SaveChanges();
