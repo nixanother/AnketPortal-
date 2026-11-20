@@ -12,9 +12,9 @@ namespace AnketPortal.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly IRepository<AdminUser> _userRepository;
+        private readonly IRepository<User> _userRepository;
 
-        public AccountController(IRepository<AdminUser> userRepository)
+        public AccountController(IRepository<User> userRepository)
         {
             _userRepository = userRepository;
         }
@@ -32,8 +32,10 @@ namespace AnketPortal.Controllers
             ViewData["ReturnUrl"] = returnUrl;
             if (!ModelState.IsValid) return View(model);
 
-            var user = _userRepository.Query().FirstOrDefault(u => u.UserName == model.UserName);
-            if (user == null || !PasswordHelper.Verify(model.Password, user.PasswordHash))
+            // Pasif (IsActive = false) kullanıcılar giriş yapamaz
+            var user = _userRepository.Query()
+                .FirstOrDefault(u => u.UserName == model.UserName && u.IsActive);
+            if (user == null || !PasswordHelper.Verify(model.Password, user.Password))
             {
                 ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
                 return View(model);
@@ -44,6 +46,8 @@ namespace AnketPortal.Controllers
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.UserName),
+                new Claim("FullName", user.FullName),
+                new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role)
             };
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -56,7 +60,10 @@ namespace AnketPortal.Controllers
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
 
-            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            // Admin yönetim paneline, üye anket listesine gider
+            if (user.Role == "Admin")
+                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            return RedirectToAction("Index", "Survey");
         }
 
         [HttpPost]

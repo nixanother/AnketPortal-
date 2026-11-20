@@ -8,6 +8,11 @@
 <div class="container mt-4">
     <h2>@Model.Title - Sonuçlar</h2>
 
+    @if (TempData["Mesaj"] != null)
+    {
+        <div class="alert alert-info">@TempData["Mesaj"]</div>
+    }
+
     @foreach (var question in Model.Questions.Where(q => q.Options.Any()))
     {
         var total = question.Options.Sum(o => counts.ContainsKey(o.Id) ? counts[o.Id] : 0);

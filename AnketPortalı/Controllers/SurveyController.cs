@@ -1,12 +1,14 @@
+using System.Security.Claims;
 using AnketPortal.Models;
 using AnketPortal.Models.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnketPortal.Controllers
 {
-    // Genel (ziyaretçi) arayüzü: aktif anketleri listeler, katılmayı ve sonuçları gösterir.
-    // Anket yönetimi (ekle/düzenle/sil) Areas/Admin altındadır ve giriş gerektirir.
+    // Genel arayüz: aktif anketleri listeler, katılmayı ve sonuçları gösterir.
+    // Anket yönetimi (ekle/düzenle/sil) Areas/Admin altındadır.
     public class SurveyController : Controller
     {
         private readonly IRepository<Survey> _surveyRepository;
@@ -26,31 +28,61 @@ namespace AnketPortal.Controllers
                 .FirstOrDefault(s => s.Id == id);
         }
 
-        // Sadece aktif anketler görünür
+        // Giriş yapan kullanıcının Id'si cookie'deki NameIdentifier claim'inden okunur
+        private int CurrentUserId()
+        {
+            return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        }
+
+        // Bu kullanıcı bu anketi daha önce cevapladı mı?
+        // Answer -> Option -> Question -> SurveyId zinciriyle kontrol edilir
+        private bool HasAnswered(int surveyId, int userId)
+        {
+            return _answerRepository.Query()
+                .Any(a => a.UserId == userId && a.Option!.Question!.SurveyId == surveyId);
+        }
+
+        // Herkes aktif anketleri görebilir
         public IActionResult Index()
         {
             var surveys = _surveyRepository.Query()
                 .Where(s => s.IsActive)
-                .OrderByDescending(s => s.CreatedDate)
+                .OrderByDescending(s => s.Created)
                 .ToList();
             return View(surveys);
         }
 
+        // Ankete katılmak için giriş yapmak gerekir
+        [Authorize]
         [HttpGet]
         public IActionResult Respond(int id)
         {
             var survey = GetSurveyWithDetails(id);
             if (survey == null) return NotFound();
+
+            if (HasAnswered(id, CurrentUserId()))
+            {
+                TempData["Mesaj"] = "Bu anketi daha önce cevapladınız.";
+                return RedirectToAction("Results", new { id });
+            }
             return View(survey);
         }
 
         // answers: soru Id'si -> seçilen seçenek Id'si (formdaki answers[5]=12 gibi)
+        [Authorize]
         [HttpPost]
         public IActionResult Respond(int id, Dictionary<int, int> answers)
         {
             var survey = GetSurveyWithDetails(id);
             if (survey == null) return NotFound();
             if (!survey.IsActive) return RedirectToAction("Index");
+
+            var userId = CurrentUserId();
+            if (HasAnswered(id, userId))
+            {
+                TempData["Mesaj"] = "Bu anketi daha önce cevapladınız.";
+                return RedirectToAction("Results", new { id });
+            }
 
             var validOptionIds = survey.Questions
                 .SelectMany(q => q.Options)
@@ -61,11 +93,12 @@ namespace AnketPortal.Controllers
             {
                 if (validOptionIds.Contains(optionId))
                 {
-                    _answerRepository.Add(new Answer { OptionId = optionId });
+                    _answerRepository.Add(new Answer { OptionId = optionId, UserId = userId });
                 }
             }
             _answerRepository.Save();
 
+            TempData["Mesaj"] = "Cevaplarınız kaydedildi, teşekkürler!";
             return RedirectToAction("Results", new { id });
         }
 

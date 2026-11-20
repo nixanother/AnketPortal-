@@ -37,7 +37,7 @@ else
             {
                 <tr>
                     <td>@survey.Title</td>
-                    <td>@survey.CreatedDate.ToShortDateString()</td>
+                    <td>@survey.Created.ToShortDateString()</td>
                     <td>@(survey.IsActive ? "Aktif" : "Pasif")</td>
                     <td><a asp-controller="Surveys" asp-action="Details" asp-route-id="@survey.Id" class="btn btn-sm btn-info">Yönet</a></td>
                 </tr>

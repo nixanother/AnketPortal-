@@ -34,12 +34,14 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 
-    if (!db.AdminUsers.Any())
+    if (!db.Users.Any(u => u.Role == "Admin"))
     {
-        db.AdminUsers.Add(new AdminUser
+        db.Users.Add(new User
         {
+            FullName = "Site Yoneticisi",
             UserName = "admin",
-            PasswordHash = PasswordHelper.Hash("Admin123!"), // İlk girişten sonra değiştirmen önerilir
+            Email = "admin@anketportali.com",
+            Password = PasswordHelper.Hash("Admin123!"),
             Role = "Admin"
         });
         db.SaveChanges();

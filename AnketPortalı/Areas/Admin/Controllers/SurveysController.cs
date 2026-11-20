@@ -23,7 +23,7 @@ namespace AnketPortal.Areas.Admin.Controllers
         {
             var surveys = _surveyRepository.Query()
                 .Include(s => s.Questions)
-                .OrderByDescending(s => s.CreatedDate)
+                .OrderByDescending(s => s.Created)
                 .ToList();
             return View(surveys);
         }

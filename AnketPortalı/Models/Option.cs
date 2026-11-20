@@ -2,10 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AnketPortal.Models
 {
-    public class Option
+    public class Option : BaseEntity
     {
-        public int Id { get; set; }
-
         [Required(ErrorMessage = "Seçenek metni zorunludur.")]
         public string Text { get; set; } = string.Empty;
 

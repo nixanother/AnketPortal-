@@ -33,7 +33,7 @@ namespace AnketPortal.Areas.Admin.Controllers
                 QuestionCount = _questionRepository.Query().Count(),
                 AnswerCount = _answerRepository.Query().Count(),
                 LatestSurveys = _surveyRepository.Query()
-                    .OrderByDescending(s => s.CreatedDate)
+                    .OrderByDescending(s => s.Created)
                     .Take(5)
                     .ToList()
             };

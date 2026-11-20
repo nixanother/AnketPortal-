@@ -2,14 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AnketPortal.Models
 {
-    public class Question
+    public class Question : BaseEntity
     {
-        public int Id { get; set; }
-
         [Required(ErrorMessage = "Soru metni zorunludur.")]
         public string Text { get; set; } = string.Empty;
 
-        // Yabancı anahtar: soru hangi ankete ait
+        // Yabancı anahtar (foreign key): soru hangi ankete ait
         public int SurveyId { get; set; }
         public Survey? Survey { get; set; }
 
