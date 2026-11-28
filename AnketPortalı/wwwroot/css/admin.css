@@ -1,0 +1,14 @@
+/* Yönetim paneli için ek stiller.
+   SB Admin 2 teması Bootstrap 4 kullanır; sayfalarımızda kullandığımız
+   birkaç Bootstrap 5 sınıfını burada tanımlıyoruz. */
+
+.gap-2 { gap: .5rem !important; }
+.gap-3 { gap: 1rem !important; }
+.form-label { display: inline-block; margin-bottom: .5rem; font-weight: 600; }
+
+/* Sayfa başlıkları */
+.container-fluid h2 { color: #5a5c69; font-size: 1.6rem; margin-bottom: 1rem; }
+
+/* Tabloları kart gibi beyaz zeminde göster */
+.container-fluid > .table,
+.container-fluid > table { background: #fff; box-shadow: 0 .15rem 1.75rem 0 rgba(58,59,69,.15); border-radius: .35rem; }

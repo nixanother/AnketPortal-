@@ -4,44 +4,109 @@
     ViewData["Title"] = "Genel Bakış";
 }
 
-<h2>Genel Bakış</h2>
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Genel Bakış</h1>
+    <a asp-controller="Surveys" asp-action="Create" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
+        <i class="fas fa-plus fa-sm text-white-50"></i> Yeni Anket
+    </a>
+</div>
 
-<div class="row g-3 my-3">
-    <div class="col-md-3">
-        <div class="card stat-card"><div class="text-muted">Toplam Anket</div><div class="number">@Model.SurveyCount</div></div>
+<!-- Özet kartları (SB Admin 2 stili) -->
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam Anket</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.SurveyCount</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-poll fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <div class="card stat-card"><div class="text-muted">Aktif Anket</div><div class="number">@Model.ActiveSurveyCount</div></div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Aktif Anket</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.ActiveSurveyCount</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-check-circle fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <div class="card stat-card"><div class="text-muted">Toplam Soru</div><div class="number">@Model.QuestionCount</div></div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Toplam Soru</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.QuestionCount</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-question-circle fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <div class="card stat-card"><div class="text-muted">Toplam Cevap</div><div class="number">@Model.AnswerCount</div></div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Toplam Cevap</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.AnswerCount</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-comments fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-<h4 class="mt-4">Son Eklenen Anketler</h4>
-@if (!Model.LatestSurveys.Any())
-{
-    <p class="text-muted">Henüz anket yok. <a asp-controller="Surveys" asp-action="Create">İlk anketi oluştur.</a></p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr><th>Başlık</th><th>Tarih</th><th>Durum</th><th></th></tr>
-        </thead>
-        <tbody>
-            @foreach (var survey in Model.LatestSurveys)
-            {
-                <tr>
-                    <td>@survey.Title</td>
-                    <td>@survey.Created.ToShortDateString()</td>
-                    <td>@(survey.IsActive ? "Aktif" : "Pasif")</td>
-                    <td><a asp-controller="Surveys" asp-action="Details" asp-route-id="@survey.Id" class="btn btn-sm btn-info">Yönet</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+<!-- Son eklenen anketler -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Son Eklenen Anketler</h6>
+    </div>
+    <div class="card-body">
+        @if (!Model.LatestSurveys.Any())
+        {
+            <p class="text-muted mb-0">Henüz anket yok. <a asp-controller="Surveys" asp-action="Create">İlk anketi oluştur.</a></p>
+        }
+        else
+        {
+            <table class="table table-bordered mb-0">
+                <thead>
+                    <tr><th>Başlık</th><th>Tarih</th><th>Durum</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var survey in Model.LatestSurveys)
+                    {
+                        <tr>
+                            <td>@survey.Title</td>
+                            <td>@survey.Created.ToShortDateString()</td>
+                            <td>
+                                @if (survey.IsActive)
+                                {
+                                    <span class="badge badge-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-secondary">Pasif</span>
+                                }
+                            </td>
+                            <td><a asp-controller="Surveys" asp-action="Details" asp-route-id="@survey.Id" class="btn btn-sm btn-info">Yönet</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

@@ -3,6 +3,7 @@ using AnketPortal.Models;
 using AnketPortal.Models.Repositories;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -12,6 +13,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         sqlOptions.EnableRetryOnFailure();
     }));
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+
+// AutoMapper: Mapping/MapProfile.cs içindeki eşleştirmeleri bulup kaydeder
+builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
 // Cookie tabanlı oturum açma ve yetkilendirme
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

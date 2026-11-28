@@ -1,4 +1,4 @@
-namespace AnketPortalı.Models
+namespace AnketPortal.Models
 {
     public class ErrorViewModel
     {

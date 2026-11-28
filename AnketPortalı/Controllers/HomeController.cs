@@ -1,8 +1,8 @@
-using AnketPortalı.Models;
+using AnketPortal.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
-namespace AnketPortalı.Controllers
+namespace AnketPortal.Controllers
 {
     public class HomeController : Controller
     {

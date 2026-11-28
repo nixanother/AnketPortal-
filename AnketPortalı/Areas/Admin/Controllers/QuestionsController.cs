@@ -1,5 +1,6 @@
 using AnketPortal.Models;
 using AnketPortal.Models.Repositories;
+using AnketPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,16 +17,19 @@ namespace AnketPortal.Areas.Admin.Controllers
             _questionRepository = questionRepository;
         }
 
+        // AJAX: Soru ekler, sayfa yenilenmez. JSON (ResultModel) döner.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Add(int surveyId, string text)
         {
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                _questionRepository.Add(new Question { SurveyId = surveyId, Text = text.Trim() });
-                _questionRepository.Save();
-            }
-            return RedirectToAction("Details", "Surveys", new { id = surveyId });
+            if (string.IsNullOrWhiteSpace(text))
+                return Json(new ResultModel { Status = false, Message = "Soru metni boş olamaz." });
+
+            var question = new Question { SurveyId = surveyId, Text = text.Trim() };
+            _questionRepository.Add(question);
+            _questionRepository.Save();   // Kaydedince question.Id dolar
+
+            return Json(new ResultModel { Status = true, Message = "Soru eklendi.", Id = question.Id });
         }
 
         [HttpGet]
@@ -55,13 +59,17 @@ namespace AnketPortal.Areas.Admin.Controllers
             return RedirectToAction("Details", "Surveys", new { id = question.SurveyId });
         }
 
+        // AJAX: Soruyu (ve bağlı seçeneklerini) siler. JSON döner.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Delete(int id, int surveyId)
+        public IActionResult Delete(int id)
         {
+            if (_questionRepository.GetById(id) == null)
+                return Json(new ResultModel { Status = false, Message = "Soru bulunamadı." });
+
             _questionRepository.Delete(id);
             _questionRepository.Save();
-            return RedirectToAction("Details", "Surveys", new { id = surveyId });
+            return Json(new ResultModel { Status = true, Message = "Soru silindi." });
         }
     }
 }

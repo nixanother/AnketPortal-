@@ -1,49 +1,152 @@
+@{
+    // Fotoğrafı olmayan kullanıcılar için temanın varsayılan profil resmi
+    var photo = User.FindFirst("PhotoUrl")?.Value;
+    var photoSrc = string.IsNullOrEmpty(photo) ? Url.Content("~/sbadmin/img/undraw_profile.svg") : Url.Content("~/userPhotos/" + photo);
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Yönetim Paneli</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <style>
-        body { margin-bottom: 0; }
-        .admin-wrap { display: flex; min-height: 100vh; }
-        .admin-sidebar { width: 230px; background: #1e1b4b; color: #ffffff; padding: 1.25rem 1rem; flex-shrink: 0; }
-        .admin-sidebar .brand { font-weight: 700; font-size: 1.15rem; margin-bottom: 1.5rem; display: block; color: #ffffff; text-decoration: none; }
-        .admin-sidebar a.item { display: block; color: rgba(255,255,255,0.8); padding: 0.6rem 0.9rem; border-radius: 10px; text-decoration: none; margin-bottom: 0.25rem; }
-        .admin-sidebar a.item:hover { background: rgba(255,255,255,0.12); color: #ffffff; }
-        .admin-main { flex: 1; padding: 1.5rem 2rem; min-width: 0; }
-        .admin-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-        .stat-card { padding: 1.25rem 1.5rem; }
-        .stat-card .number { font-size: 2.2rem; font-weight: 700; color: #4f46e5; }
-    </style>
-</head>
-<body>
-    <div class="admin-wrap">
-        <aside class="admin-sidebar">
-            <a class="brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">📊 Yönetim Paneli</a>
-            <a class="item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Genel Bakış</a>
-            <a class="item" asp-area="Admin" asp-controller="Surveys" asp-action="Index">Anketler</a>
-            <a class="item" asp-area="Admin" asp-controller="Surveys" asp-action="Create">Yeni Anket</a>
-            <hr style="border-color: rgba(255,255,255,0.2);" />
-            <a class="item" asp-area="" asp-controller="Survey" asp-action="Index">Siteyi Görüntüle</a>
-        </aside>
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>@ViewData["Title"] - Anket Portalı Yönetim</title>
 
-        <div class="admin-main">
-            <div class="admin-topbar">
-                <span class="text-muted">Hoş geldin, <strong>@User.Identity?.Name</strong></span>
-                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Çıkış Yap</button>
-                </form>
+    @* SB Admin 2 teması (hocanın projesindeki gibi wwwroot/sbadmin klasöründen) *@
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:300,400,600,700,800" rel="stylesheet" />
+    <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet" />
+    <link href="~/css/admin.css" rel="stylesheet" asp-append-version="true" />
+</head>
+
+<body id="page-top">
+
+    <div id="wrapper">
+
+        <!-- Sol menü (Sidebar) -->
+        <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+
+            <a class="sidebar-brand d-flex align-items-center justify-content-center" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                <div class="sidebar-brand-icon"><i class="fas fa-poll"></i></div>
+                <div class="sidebar-brand-text mx-3">Anket Portalı</div>
+            </a>
+
+            <hr class="sidebar-divider my-0" />
+
+            <li class="nav-item">
+                <a class="nav-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                    <i class="fas fa-fw fa-tachometer-alt"></i>
+                    <span>Genel Bakış</span>
+                </a>
+            </li>
+
+            <hr class="sidebar-divider" />
+            <div class="sidebar-heading">Anket Yönetimi</div>
+
+            <li class="nav-item">
+                <a class="nav-link" asp-area="Admin" asp-controller="Surveys" asp-action="Index">
+                    <i class="fas fa-fw fa-list"></i>
+                    <span>Anketler</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" asp-area="Admin" asp-controller="Surveys" asp-action="Create">
+                    <i class="fas fa-fw fa-plus"></i>
+                    <span>Yeni Anket</span>
+                </a>
+            </li>
+
+            <hr class="sidebar-divider" />
+
+            <li class="nav-item">
+                <a class="nav-link" asp-area="" asp-controller="Survey" asp-action="Index">
+                    <i class="fas fa-fw fa-globe"></i>
+                    <span>Siteyi Görüntüle</span>
+                </a>
+            </li>
+
+            <hr class="sidebar-divider d-none d-md-block" />
+
+            <!-- Menüyü daraltma butonu -->
+            <div class="text-center d-none d-md-inline">
+                <button class="rounded-circle border-0" id="sidebarToggle"></button>
+            </div>
+        </ul>
+
+        <!-- Sağ taraf: üst bar + sayfa içeriği -->
+        <div id="content-wrapper" class="d-flex flex-column">
+            <div id="content">
+
+                <!-- Üst bar (Topbar) -->
+                <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
+
+                    <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
+                        <i class="fa fa-bars"></i>
+                    </button>
+
+                    <ul class="navbar-nav ml-auto">
+                        <div class="topbar-divider d-none d-sm-block"></div>
+
+                        <!-- Kullanıcı bilgisi: cookie'deki claim'lerden okunur -->
+                        <li class="nav-item dropdown no-arrow">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button"
+                               data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <span class="badge badge-success mr-2">Yönetici</span>
+                                <span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.FindFirst("FullName")?.Value</span>
+                                <img class="img-profile rounded-circle" src="@photoSrc" alt="Profil" />
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in" aria-labelledby="userDropdown">
+                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#logoutModal">
+                                    <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>
+                                    Oturumu Kapat
+                                </a>
+                            </div>
+                        </li>
+                    </ul>
+                </nav>
+
+                <!-- Sayfa içeriği -->
+                <div class="container-fluid">
+                    @RenderBody()
+                </div>
             </div>
 
-            @RenderBody()
+            <footer class="sticky-footer bg-white">
+                <div class="container my-auto">
+                    <div class="copyright text-center my-auto">
+                        <span>Anket Portalı &copy; @DateTime.Now.Year</span>
+                    </div>
+                </div>
+            </footer>
         </div>
     </div>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <a class="scroll-to-top rounded" href="#page-top"><i class="fas fa-angle-up"></i></a>
+
+    <!-- Çıkış onay penceresi (modal) -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" role="dialog" aria-labelledby="logoutModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="logoutModalLabel">Oturumu Kapat</h5>
+                    <button class="close text-white" type="button" data-dismiss="modal" aria-label="Kapat">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div class="modal-body">Oturumunuz kapatılacak. Onaylıyor musunuz?</div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-dismiss="modal">Hayır</button>
+                    @* Logout POST ile çalıştığı için form kullanılır (anti-forgery token otomatik eklenir) *@
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                        <button type="submit" class="btn btn-danger">Evet, Kapat</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/sbadmin/vendor/jquery-easing/jquery.easing.min.js"></script>
+    <script src="~/sbadmin/js/sb-admin-2.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

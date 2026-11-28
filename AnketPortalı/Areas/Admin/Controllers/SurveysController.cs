@@ -1,6 +1,7 @@
 using AnketPortal.Models;
 using AnketPortal.Models.Repositories;
 using AnketPortal.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,12 @@ namespace AnketPortal.Areas.Admin.Controllers
     public class SurveysController : Controller
     {
         private readonly IRepository<Survey> _surveyRepository;
+        private readonly IMapper _mapper;   // Survey <-> SurveyModel dönüşümü için
 
-        public SurveysController(IRepository<Survey> surveyRepository)
+        public SurveysController(IRepository<Survey> surveyRepository, IMapper mapper)
         {
             _surveyRepository = surveyRepository;
+            _mapper = mapper;
         }
 
         // ---------- Listeleme ----------
@@ -32,21 +35,20 @@ namespace AnketPortal.Areas.Admin.Controllers
         [HttpGet]
         public IActionResult Create()
         {
-            return View(new SurveyFormViewModel());
+            return View(new SurveyModel { IsActive = true });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(SurveyFormViewModel model)
+        public IActionResult Create(SurveyModel model)
         {
             if (!ModelState.IsValid) return View(model);
 
-            var survey = new Survey
-            {
-                Title = model.Title.Trim(),
-                Description = model.Description?.Trim(),
-                IsActive = model.IsActive
-            };
+            model.Title = model.Title.Trim();
+            model.Description = model.Description?.Trim();
+
+            // AutoMapper: SurveyModel -> Survey (aynı isimli alanlar kopyalanır)
+            var survey = _mapper.Map<Survey>(model);
             _surveyRepository.Add(survey);
             _surveyRepository.Save();
 
@@ -61,18 +63,13 @@ namespace AnketPortal.Areas.Admin.Controllers
             var survey = _surveyRepository.GetById(id);
             if (survey == null) return NotFound();
 
-            return View(new SurveyFormViewModel
-            {
-                Id = survey.Id,
-                Title = survey.Title,
-                Description = survey.Description,
-                IsActive = survey.IsActive
-            });
+            // AutoMapper: Survey -> SurveyModel
+            return View(_mapper.Map<SurveyModel>(survey));
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(int id, SurveyFormViewModel model)
+        public IActionResult Edit(int id, SurveyModel model)
         {
             if (id != model.Id) return BadRequest();
             if (!ModelState.IsValid) return View(model);
@@ -80,9 +77,12 @@ namespace AnketPortal.Areas.Admin.Controllers
             var survey = _surveyRepository.GetById(id);
             if (survey == null) return NotFound();
 
-            survey.Title = model.Title.Trim();
-            survey.Description = model.Description?.Trim();
-            survey.IsActive = model.IsActive;
+            model.Title = model.Title.Trim();
+            model.Description = model.Description?.Trim();
+
+            // Formdan gelen değerleri mevcut kaydın üzerine kopyalar.
+            // (Created tarihi AppDbContext'te korunur, Updated otomatik dolar.)
+            _mapper.Map(model, survey);
 
             _surveyRepository.Update(survey);
             _surveyRepository.Save();

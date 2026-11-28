@@ -45,6 +45,8 @@ namespace AnketPortal.Models
                 else if (entry.State == EntityState.Modified)
                 {
                     entry.Entity.Updated = DateTime.Now;
+                    // Güncellemede oluşturulma tarihi asla değişmesin
+                    entry.Property(e => e.Created).IsModified = false;
                 }
             }
             return base.SaveChanges();

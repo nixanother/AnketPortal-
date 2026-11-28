@@ -4,6 +4,9 @@
     ViewData["Title"] = "Anket Detayı";
 }
 
+@* AJAX isteklerinde gönderilecek güvenlik anahtarı (anti-forgery token) *@
+<div id="af">@Html.AntiForgeryToken()</div>
+
 <h2>@Model.Title</h2>
 <p class="text-muted">@Model.Description</p>
 
@@ -16,56 +19,160 @@
 
 <h4>Sorular</h4>
 
-@if (!Model.Questions.Any())
-{
-    <p>Bu ankette henüz soru yok. Aşağıdan ekleyebilirsin.</p>
-}
+<p id="no-questions" class="@(Model.Questions.Any() ? "d-none" : "")">Bu ankette henüz soru yok. Aşağıdan ekleyebilirsin.</p>
 
-@foreach (var question in Model.Questions)
-{
-    <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>@question.Text</strong>
-            <div class="d-flex gap-2">
-                <a asp-controller="Questions" asp-action="Edit" asp-route-id="@question.Id" class="btn btn-sm btn-outline-warning">Düzenle</a>
-                <form asp-controller="Questions" asp-action="Delete" method="post" class="m-0">
-                    <input type="hidden" name="id" value="@question.Id" />
-                    <input type="hidden" name="surveyId" value="@Model.Id" />
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Soruyu Sil</button>
-                </form>
+@* Sorular bu kutunun içinde listelenir; AJAX ile eklenen yeni sorular da buraya eklenir *@
+<div id="question-list">
+    @foreach (var question in Model.Questions)
+    {
+        <div class="card mb-3 question-card" data-id="@question.Id">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@question.Text</strong>
+                <div class="d-flex gap-2">
+                    <a asp-controller="Questions" asp-action="Edit" asp-route-id="@question.Id" class="btn btn-sm btn-outline-warning">Düzenle</a>
+                    <button type="button" class="btn btn-sm btn-outline-danger js-delete-question" data-id="@question.Id">Soruyu Sil</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <ul class="list-group mb-3 option-list">
+                    @foreach (var option in question.Options)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@option.Text</span>
+                            <div class="d-flex gap-2">
+                                <a asp-controller="Options" asp-action="Edit" asp-route-id="@option.Id" class="btn btn-sm btn-outline-warning">Düzenle</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger js-delete-option" data-id="@option.Id">Sil</button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+
+                <div class="d-flex gap-2">
+                    <input type="text" class="form-control option-text" placeholder="Yeni seçenek" />
+                    <button type="button" class="btn btn-primary js-add-option" data-question-id="@question.Id">Seçenek Ekle</button>
+                </div>
             </div>
         </div>
-        <div class="card-body">
-            <ul class="list-group mb-3">
-                @foreach (var option in question.Options)
-                {
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        @option.Text
-                        <div class="d-flex gap-2">
-                            <a asp-controller="Options" asp-action="Edit" asp-route-id="@option.Id" class="btn btn-sm btn-outline-warning">Düzenle</a>
-                            <form asp-controller="Options" asp-action="Delete" method="post" class="m-0">
-                                <input type="hidden" name="id" value="@option.Id" />
-                                <input type="hidden" name="surveyId" value="@Model.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                            </form>
-                        </div>
-                    </li>
-                }
-            </ul>
-
-            <form asp-controller="Options" asp-action="Add" method="post" class="d-flex gap-2">
-                <input type="hidden" name="questionId" value="@question.Id" />
-                <input type="hidden" name="surveyId" value="@Model.Id" />
-                <input type="text" name="text" class="form-control" placeholder="Yeni seçenek" required />
-                <button type="submit" class="btn btn-primary">Seçenek Ekle</button>
-            </form>
-        </div>
-    </div>
-}
+    }
+</div>
 
 <h5 class="mt-4">Yeni Soru Ekle</h5>
-<form asp-controller="Questions" asp-action="Add" method="post" class="d-flex gap-2">
-    <input type="hidden" name="surveyId" value="@Model.Id" />
-    <input type="text" name="text" class="form-control" placeholder="Soru metni" required />
-    <button type="submit" class="btn btn-success">Soru Ekle</button>
-</form>
+<div class="d-flex gap-2">
+    <input type="text" id="question-text" class="form-control" placeholder="Soru metni" />
+    <button type="button" id="btn-add-question" class="btn btn-success">Soru Ekle</button>
+</div>
+
+@section Scripts {
+    <script>
+        // Sayfa yenilenmeden sunucuya istek atan yardımcı fonksiyon (jQuery AJAX)
+        // url: istek adresi, data: gönderilecek veriler, onSuccess: başarılı olursa çalışacak kod
+        function sendAjax(url, data, onSuccess) {
+            data.__RequestVerificationToken = $('#af input[name="__RequestVerificationToken"]').val();
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: data,
+                success: function (res) {
+                    if (res.status) {
+                        onSuccess(res);
+                    } else {
+                        alert(res.message);   // Sunucu "olmadı" dedi, mesajını göster
+                    }
+                },
+                error: function () {
+                    alert('Sunucuya ulaşılamadı. Lütfen tekrar deneyin.');
+                }
+            });
+        }
+
+        // Yeni bir seçenek satırı (li) oluşturur. Metin .text() ile eklenir,
+        // böylece kullanıcının yazdığı HTML kodu çalışmaz (XSS koruması).
+        function createOptionItem(id, text) {
+            const li = $('<li class="list-group-item d-flex justify-content-between align-items-center"></li>');
+            li.append($('<span></span>').text(text));
+            li.append(
+                '<div class="d-flex gap-2">' +
+                    '<a href="/Admin/Options/Edit/' + id + '" class="btn btn-sm btn-outline-warning">Düzenle</a>' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger js-delete-option" data-id="' + id + '">Sil</button>' +
+                '</div>');
+            return li;
+        }
+
+        // Yeni bir soru kartı oluşturur (içinde boş seçenek listesi ve seçenek ekleme kutusu)
+        function createQuestionCard(id, text) {
+            const card = $('<div class="card mb-3 question-card"></div>').attr('data-id', id);
+            const header = $('<div class="card-header d-flex justify-content-between align-items-center"></div>');
+            header.append($('<strong></strong>').text(text));
+            header.append(
+                '<div class="d-flex gap-2">' +
+                    '<a href="/Admin/Questions/Edit/' + id + '" class="btn btn-sm btn-outline-warning">Düzenle</a>' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger js-delete-question" data-id="' + id + '">Soruyu Sil</button>' +
+                '</div>');
+            card.append(header);
+            card.append(
+                '<div class="card-body">' +
+                    '<ul class="list-group mb-3 option-list"></ul>' +
+                    '<div class="d-flex gap-2">' +
+                        '<input type="text" class="form-control option-text" placeholder="Yeni seçenek" />' +
+                        '<button type="button" class="btn btn-primary js-add-option" data-question-id="' + id + '">Seçenek Ekle</button>' +
+                    '</div>' +
+                '</div>');
+            return card;
+        }
+
+        // --- SORU EKLE ---
+        $('#btn-add-question').on('click', function () {
+            const text = $('#question-text').val().trim();
+            if (!text) { alert('Soru metni giriniz.'); return; }
+
+            sendAjax('/Admin/Questions/Add', { surveyId: @Model.Id, text: text }, function (res) {
+                $('#question-list').append(createQuestionCard(res.id, text));
+                $('#question-text').val('');
+                $('#no-questions').addClass('d-none');
+            });
+        });
+
+        // --- SORU SİL ---
+        // $(document).on(...) kullanıyoruz ki AJAX ile sonradan eklenen butonlarda da çalışsın
+        $(document).on('click', '.js-delete-question', function () {
+            if (!confirm('Soru ve tüm seçenekleri silinsin mi?')) return;
+            const card = $(this).closest('.question-card');
+
+            sendAjax('/Admin/Questions/Delete', { id: $(this).data('id') }, function () {
+                card.remove();
+                if ($('.question-card').length === 0) $('#no-questions').removeClass('d-none');
+            });
+        });
+
+        // --- SEÇENEK EKLE ---
+        $(document).on('click', '.js-add-option', function () {
+            const card = $(this).closest('.question-card');
+            const input = card.find('.option-text');
+            const text = input.val().trim();
+            if (!text) { alert('Seçenek metni giriniz.'); return; }
+
+            sendAjax('/Admin/Options/Add', { questionId: $(this).data('question-id'), text: text }, function (res) {
+                card.find('.option-list').append(createOptionItem(res.id, text));
+                input.val('');
+            });
+        });
+
+        // --- SEÇENEK SİL ---
+        $(document).on('click', '.js-delete-option', function () {
+            if (!confirm('Seçenek silinsin mi?')) return;
+            const li = $(this).closest('li');
+
+            sendAjax('/Admin/Options/Delete', { id: $(this).data('id') }, function () {
+                li.remove();
+            });
+        });
+
+        // Enter tuşuyla da ekleme yapılabilsin
+        $('#question-text').on('keypress', function (e) {
+            if (e.which === 13) $('#btn-add-question').click();
+        });
+        $(document).on('keypress', '.option-text', function (e) {
+            if (e.which === 13) $(this).closest('.question-card').find('.js-add-option').click();
+        });
+    </script>
+}
