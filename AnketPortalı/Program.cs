@@ -12,7 +12,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     {
         sqlOptions.EnableRetryOnFailure();
     }));
-builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped(typeof(GenericRepository<>));
 
 // AutoMapper: Mapping/MapProfile.cs içindeki eşleştirmeleri bulup kaydeder
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());

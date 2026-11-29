@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AnketPortal.Models.Repositories
 {
-    public class Repository<T> : IRepository<T> where T : class
+    // Tüm tablolar için ortak veritabanı işlemleri (ekle, sil, güncelle, getir, kaydet)
+    public class GenericRepository<T> where T : class
     {
         protected readonly AppDbContext _context;
         private readonly DbSet<T> _dbSet;
 
-        public Repository(AppDbContext context)
+        public GenericRepository(AppDbContext context)
         {
             _context = context;
             _dbSet = _context.Set<T>();

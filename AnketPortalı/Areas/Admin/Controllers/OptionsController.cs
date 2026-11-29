@@ -10,10 +10,10 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class OptionsController : Controller
     {
-        private readonly IRepository<Option> _optionRepository;
-        private readonly IRepository<Question> _questionRepository;
+        private readonly GenericRepository<Option> _optionRepository;
+        private readonly GenericRepository<Question> _questionRepository;
 
-        public OptionsController(IRepository<Option> optionRepository, IRepository<Question> questionRepository)
+        public OptionsController(GenericRepository<Option> optionRepository, GenericRepository<Question> questionRepository)
         {
             _optionRepository = optionRepository;
             _questionRepository = questionRepository;

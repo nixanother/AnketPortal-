@@ -11,10 +11,10 @@ namespace AnketPortal.Controllers
     // Anket yönetimi (ekle/düzenle/sil) Areas/Admin altındadır.
     public class SurveyController : Controller
     {
-        private readonly IRepository<Survey> _surveyRepository;
-        private readonly IRepository<Answer> _answerRepository;
+        private readonly GenericRepository<Survey> _surveyRepository;
+        private readonly GenericRepository<Answer> _answerRepository;
 
-        public SurveyController(IRepository<Survey> surveyRepository, IRepository<Answer> answerRepository)
+        public SurveyController(GenericRepository<Survey> surveyRepository, GenericRepository<Answer> answerRepository)
         {
             _surveyRepository = surveyRepository;
             _answerRepository = answerRepository;

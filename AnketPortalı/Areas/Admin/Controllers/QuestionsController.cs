@@ -10,9 +10,9 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class QuestionsController : Controller
     {
-        private readonly IRepository<Question> _questionRepository;
+        private readonly GenericRepository<Question> _questionRepository;
 
-        public QuestionsController(IRepository<Question> questionRepository)
+        public QuestionsController(GenericRepository<Question> questionRepository)
         {
             _questionRepository = questionRepository;
         }

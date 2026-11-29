@@ -12,10 +12,10 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class SurveysController : Controller
     {
-        private readonly IRepository<Survey> _surveyRepository;
+        private readonly GenericRepository<Survey> _surveyRepository;
         private readonly IMapper _mapper;   // Survey <-> SurveyModel dönüşümü için
 
-        public SurveysController(IRepository<Survey> surveyRepository, IMapper mapper)
+        public SurveysController(GenericRepository<Survey> surveyRepository, IMapper mapper)
         {
             _surveyRepository = surveyRepository;
             _mapper = mapper;

@@ -10,14 +10,14 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class DashboardController : Controller
     {
-        private readonly IRepository<Survey> _surveyRepository;
-        private readonly IRepository<Question> _questionRepository;
-        private readonly IRepository<Answer> _answerRepository;
+        private readonly GenericRepository<Survey> _surveyRepository;
+        private readonly GenericRepository<Question> _questionRepository;
+        private readonly GenericRepository<Answer> _answerRepository;
 
         public DashboardController(
-            IRepository<Survey> surveyRepository,
-            IRepository<Question> questionRepository,
-            IRepository<Answer> answerRepository)
+            GenericRepository<Survey> surveyRepository,
+            GenericRepository<Question> questionRepository,
+            GenericRepository<Answer> answerRepository)
         {
             _surveyRepository = surveyRepository;
             _questionRepository = questionRepository;

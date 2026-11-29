@@ -12,11 +12,11 @@ namespace AnketPortal.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly IRepository<User> _userRepository;
+        private readonly GenericRepository<User> _userRepository;
         private readonly IWebHostEnvironment _env;   // wwwroot klasörünün yerini bulmak için
         private readonly string _salt;               // appsettings.json'daki MD5Salt
 
-        public AccountController(IRepository<User> userRepository, IConfiguration config, IWebHostEnvironment env)
+        public AccountController(GenericRepository<User> userRepository, IConfiguration config, IWebHostEnvironment env)
         {
             _userRepository = userRepository;
             _env = env;
