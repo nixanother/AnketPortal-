@@ -8,8 +8,9 @@ namespace AnketPortal.Models
         public int OptionId { get; set; }
         public Option? Option { get; set; }
 
-        // Yabancı anahtar: cevabı veren kullanıcı
-        public int UserId { get; set; }
-        public User? User { get; set; }
+        // Yabancı anahtar: cevabı veren kullanıcı.
+        // Identity'de kullanıcı Id'si string (Guid) olduğu için UserId de string.
+        public string UserId { get; set; } = string.Empty;
+        public AppUser? User { get; set; }
     }
 }

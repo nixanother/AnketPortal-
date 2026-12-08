@@ -1,7 +1,7 @@
 using AnketPortal.Helpers;
 using AnketPortal.Models;
 using AnketPortal.Repositories;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -12,52 +12,78 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     {
         sqlOptions.EnableRetryOnFailure();
     }));
+
 // Repository'ler: ortak GenericRepository + her tablonun kendi repository'si
+// (Kullanıcı işlemlerini artık Identity'nin UserManager'ı yapıyor)
 builder.Services.AddScoped(typeof(GenericRepository<>));
 builder.Services.AddScoped<SurveyRepository>();
 builder.Services.AddScoped<QuestionRepository>();
 builder.Services.AddScoped<OptionRepository>();
 builder.Services.AddScoped<AnswerRepository>();
-builder.Services.AddScoped<UserRepository>();
 
 // AutoMapper: Mapping/MapProfile.cs içindeki eşleştirmeleri bulup kaydeder
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
-// Cookie tabanlı oturum açma ve yetkilendirme
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Account/AccessDenied";
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.Cookie.HttpOnly = true;
-        options.SlidingExpiration = true; // kullanıcı siteyi kullandıkça süre yenilenir
-    });
+// ASP.NET Identity üyelik sistemi
+builder.Services.AddIdentity<AppUser, AppRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;          // aynı e-postayla iki hesap olmaz
+    options.Password.RequiredLength = 6;
+    options.Password.RequireNonAlphanumeric = false; // ! ? gibi işaret zorunlu değil
+    options.Lockout.MaxFailedAccessAttempts = 3;     // 3 hatalı denemede hesap kilitlenir
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(3);
+})
+.AddEntityFrameworkStores<AppDbContext>()             // kullanıcılar bizim veritabanımızda tutulur
+.AddDefaultTokenProviders()
+.AddErrorDescriber<TurkishIdentityErrors>()           // Türkçe hata mesajları
+.AddClaimsPrincipalFactory<AppClaimsFactory>();       // cookie'ye ad soyad ve fotoğrafı ekler
+
+// Identity'nin kullandığı oturum cookie'si
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "AnketPortalCookie";
+    options.Cookie.HttpOnly = true;
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true; // kullanıcı siteyi kullandıkça süre yenilenir
+});
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// Açılışta bekleyen migration'ları uygular ve ilk yönetici hesabını oluşturur
+// Açılışta bekleyen migration'ları uygular, rolleri ve ilk yönetici hesabını oluşturur
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 
-    if (!db.Users.Any(u => u.Role == "Admin"))
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+
+    // Roller yoksa oluşturulur
+    foreach (var roleName in new[] { "Admin", "Uye" })
     {
-        // Şifre MD5 + salt ile hash'lenir; salt appsettings.json'dan okunur
-        var salt = builder.Configuration["AppSettings:MD5Salt"]!;
-        db.Users.Add(new User
+        if (!await roleManager.RoleExistsAsync(roleName))
+            await roleManager.CreateAsync(new AppRole { Name = roleName });
+    }
+
+    // Yönetici hesabı yoksa oluşturulur (şifreyi Identity kendisi hash'ler)
+    if (await userManager.FindByNameAsync("admin") == null)
+    {
+        var admin = new AppUser
         {
             FullName = "Site Yoneticisi",
             UserName = "admin",
             Email = "admin@anketportali.com",
-            Password = PasswordHelper.Hash("Admin123!", salt),
-            Role = "Admin"
-        });
-        db.SaveChanges();
+            EmailConfirmed = true
+        };
+        var result = await userManager.CreateAsync(admin, "Admin123!");
+        if (result.Succeeded)
+            await userManager.AddToRoleAsync(admin, "Admin");
     }
 }
 

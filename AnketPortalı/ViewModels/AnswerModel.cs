@@ -5,6 +5,6 @@ namespace AnketPortal.ViewModels
     public class AnswerModel : BaseModel
     {
         public int OptionId { get; set; }
-        public int UserId { get; set; }
+        public string UserId { get; set; } = string.Empty;
     }
 }

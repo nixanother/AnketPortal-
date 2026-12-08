@@ -1,27 +1,27 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnketPortal.Models
 {
-    public class AppDbContext : DbContext
+    // IdentityDbContext: kullanıcı ve rol tablolarını (AspNetUsers, AspNetRoles,
+    // AspNetUserRoles ...) bizim yerimize oluşturur.
+    public class AppDbContext : IdentityDbContext<AppUser, AppRole, string>
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
         }
 
         // Her DbSet veritabanında bir tablo olur
+        // (Users tablosu artık yok, onun yerine Identity'nin AspNetUsers tablosu var)
         public DbSet<Survey> Surveys { get; set; }
         public DbSet<Question> Questions { get; set; }
         public DbSet<Option> Options { get; set; }
         public DbSet<Answer> Answers { get; set; }
-        public DbSet<User> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Identity tablolarının ayarları için base mutlaka çağrılmalı
             base.OnModelCreating(modelBuilder);
-
-            // Aynı kullanıcı adıyla veya aynı e-postayla iki kayıt olmasın
-            modelBuilder.Entity<User>().HasIndex(u => u.UserName).IsUnique();
-            modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
 
             // Kullanıcı silinmek istenirse cevapları kaybolmasın diye Restrict
             modelBuilder.Entity<Answer>()

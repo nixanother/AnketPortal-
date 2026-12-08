@@ -11,7 +11,7 @@ namespace AnketPortal.Repositories
 
         // Bu kullanıcı bu anketi daha önce cevapladı mı?
         // Answer -> Option -> Question -> SurveyId zinciriyle kontrol edilir
-        public bool HasAnswered(int surveyId, int userId)
+        public bool HasAnswered(int surveyId, string userId)
         {
             return Query()
                 .Any(a => a.UserId == userId && a.Option!.Question!.SurveyId == surveyId);

@@ -6,7 +6,7 @@ namespace AnketPortal.Mapping
 {
     // AutoMapper eşleştirmeleri: aynı isimli alanları otomatik kopyalar.
     // ReverseMap() sayesinde iki yönde de çalışır: Entity -> Model ve Model -> Entity
-    // Her tablonun (Surveys, Questions, Options, Answers, Users) bir eşleştirmesi var.
+    // Her tablonun bir eşleştirmesi var.
     public class MapProfile : Profile
     {
         public MapProfile()
@@ -19,12 +19,14 @@ namespace AnketPortal.Mapping
                 .ForMember(dest => dest.Options, opt => opt.Ignore());
             CreateMap<Option, OptionModel>().ReverseMap();
             CreateMap<Answer, AnswerModel>().ReverseMap();
-            CreateMap<User, UserModel>().ReverseMap()
-                .ForMember(dest => dest.Password, opt => opt.Ignore());   // şifre modelden asla gelmez
 
-            // Kayıt formu -> User. Şifre burada kopyalanmaz, controller'da hash'lenip atanır.
-            CreateMap<RegisterViewModel, User>()
-                .ForMember(dest => dest.Password, opt => opt.Ignore());
+            // Identity tabloları
+            CreateMap<AppUser, UserModel>();
+            CreateMap<AppRole, RoleModel>();
+
+            // Kayıt formu -> AppUser (FullName, UserName, Email kopyalanır).
+            // Şifre kopyalanmaz; UserManager.CreateAsync şifreyi kendisi hash'ler.
+            CreateMap<RegisterViewModel, AppUser>();
         }
     }
 }

@@ -1,0 +1,84 @@
+@model List<RoleModel>
+
+@{
+    ViewData["Title"] = "Roller";
+}
+
+<h2 class="mb-3">Roller (Yetkiler)</h2>
+
+@* AJAX isteğinde kullanılacak anti-forgery token *@
+<form id="af">@Html.AntiForgeryToken()</form>
+
+<div class="d-flex gap-2 mb-3" style="max-width: 480px;">
+    <input type="text" id="role-name" class="form-control" placeholder="Yeni rol adı (Türkçe karakter kullanma)" />
+    <button type="button" id="btn-add-role" class="btn btn-success">Rol Ekle</button>
+</div>
+
+<table class="table align-middle" style="max-width: 640px;">
+    <thead>
+        <tr>
+            <th>Rol Adı</th>
+            <th>Kullanıcı Sayısı</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody id="role-list">
+        @foreach (var role in Model)
+        {
+            <tr>
+                <td>@role.Name</td>
+                <td>@role.UserCount</td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger js-delete-role" data-id="@role.Id">Sil</button></td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        // Sayfa yenilenmeden sunucuya istek atan yardımcı fonksiyon (jQuery AJAX)
+        function sendAjax(url, data, onSuccess) {
+            data.__RequestVerificationToken = $('#af input[name="__RequestVerificationToken"]').val();
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: data,
+                success: function (res) {
+                    if (res.status) {
+                        onSuccess(res);
+                    } else {
+                        alert(res.message);
+                    }
+                },
+                error: function () {
+                    alert('Sunucuya ulaşılamadı. Lütfen tekrar deneyin.');
+                }
+            });
+        }
+
+        // --- ROL EKLE ---
+        $('#btn-add-role').on('click', function () {
+            const name = $('#role-name').val().trim();
+            if (!name) { alert('Rol adı giriniz.'); return; }
+
+            sendAjax('/Admin/Roles/Add', { name: name }, function (res) {
+                const row = $('<tr></tr>');
+                row.append($('<td></td>').text(name));   // .text() -> XSS koruması
+                row.append('<td>0</td>');
+                row.append('<td><button type="button" class="btn btn-sm btn-outline-danger js-delete-role" data-id="' + res.id + '">Sil</button></td>');
+                $('#role-list').append(row);
+                $('#role-name').val('');
+            });
+        });
+
+        // --- ROL SİL ---
+        $(document).on('click', '.js-delete-role', function () {
+            if (!confirm('Rol silinsin mi?')) return;
+            const row = $(this).closest('tr');
+
+            sendAjax('/Admin/Roles/Delete', { id: $(this).data('id') }, function () {
+                row.remove();
+            });
+        });
+    </script>
+}

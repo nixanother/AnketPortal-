@@ -1,29 +1,29 @@
-using System.Security.Claims;
-using AnketPortal.Helpers;
 using AnketPortal.Models;
-using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
 using AutoMapper;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AnketPortal.Controllers
 {
+    // Giriş, kayıt ve çıkış işlemleri. Hepsini ASP.NET Identity yapar:
+    // UserManager  -> kullanıcı oluşturma, bulma, rol ekleme
+    // SignInManager -> giriş/çıkış (cookie oluşturma ve silme)
     public class AccountController : Controller
     {
-        private readonly UserRepository _userRepository;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
         private readonly IMapper _mapper;
         private readonly IWebHostEnvironment _env;   // wwwroot klasörünün yerini bulmak için
-        private readonly string _salt;               // appsettings.json'daki MD5Salt
 
-        public AccountController(UserRepository userRepository, IMapper mapper, IConfiguration config, IWebHostEnvironment env)
+        public AccountController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager,
+                                 IMapper mapper, IWebHostEnvironment env)
         {
-            _userRepository = userRepository;
+            _userManager = userManager;
+            _signInManager = signInManager;
             _mapper = mapper;
             _env = env;
-            _salt = config["AppSettings:MD5Salt"]!;
         }
 
         // ---------------- GİRİŞ ----------------
@@ -36,43 +36,39 @@ namespace AnketPortal.Controllers
         }
 
         [HttpPost, AllowAnonymous]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
             if (!ModelState.IsValid) return View(model);
 
-            // Pasif (IsActive = false) kullanıcılar giriş yapamaz
-            var user = _userRepository.GetActiveByUserName(model.UserName);
-
-            // Girilen şifre aynı salt ile hash'lenip DB'deki hash ile karşılaştırılır
-            if (user == null || !PasswordHelper.Verify(model.Password, _salt, user.Password))
+            var user = await _userManager.FindByNameAsync(model.UserName);
+            if (user == null)
             {
                 ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
                 return View(model);
             }
 
-            // Kimlik bilgileri (claim) oluşturulup cookie'ye yazılır
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.UserName),
-                new Claim("FullName", user.FullName),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role),
-                new Claim("PhotoUrl", user.PhotoUrl ?? "")
-            };
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            // Şifreyi kontrol eder, doğruysa cookie oluşturur.
+            // lockoutOnFailure: true -> 3 hatalı denemede hesap 3 dakika kilitlenir
+            var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
 
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity),
-                new AuthenticationProperties { IsPersistent = model.RememberMe });
+            if (result.IsLockedOut)
+            {
+                ModelState.AddModelError(string.Empty, "Çok fazla hatalı deneme yapıldı. Hesap 3 dakika kilitlendi.");
+                return View(model);
+            }
+            if (!result.Succeeded)
+            {
+                ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
+                return View(model);
+            }
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
 
             // Admin yönetim paneline, üye anket listesine gider
-            if (user.Role == "Admin")
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
                 return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
             return RedirectToAction("Index", "Survey");
         }
@@ -86,42 +82,40 @@ namespace AnketPortal.Controllers
         }
 
         [HttpPost, AllowAnonymous]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
             if (!ModelState.IsValid) return View(model);
 
-            // Aynı kullanıcı adı veya e-posta daha önce alınmış mı?
-            if (_userRepository.UserNameExists(model.UserName))
+            // FullName, UserName, Email AutoMapper ile kopyalanır (RegisterViewModel -> AppUser)
+            var user = _mapper.Map<AppUser>(model);
+
+            // Kullanıcıyı oluşturur. Şifreyi Identity kendisi hash'ler,
+            // aynı kullanıcı adı / e-posta var mı diye de kendisi kontrol eder.
+            var result = await _userManager.CreateAsync(user, model.Password);
+            if (!result.Succeeded)
             {
-                ModelState.AddModelError(nameof(model.UserName), "Bu kullanıcı adı alınmış.");
-                return View(model);
-            }
-            if (_userRepository.EmailExists(model.Email))
-            {
-                ModelState.AddModelError(nameof(model.Email), "Bu e-posta ile kayıtlı bir hesap var.");
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
                 return View(model);
             }
 
+            // Yeni kayıtlar her zaman "Uye" rolünde başlar
+            await _userManager.AddToRoleAsync(user, "Uye");
+
             // Fotoğraf seçildiyse wwwroot/userPhotos klasörüne benzersiz bir adla kaydedilir
-            string? photoUrl = null;
             if (model.PhotoFile != null && model.PhotoFile.Length > 0)
             {
                 var folder = Path.Combine(_env.WebRootPath, "userPhotos");
                 Directory.CreateDirectory(folder);
                 var fileName = Guid.NewGuid() + Path.GetExtension(model.PhotoFile.FileName);
-                using var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create);
-                await model.PhotoFile.CopyToAsync(stream);
-                photoUrl = fileName;
+                using (var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
+                {
+                    await model.PhotoFile.CopyToAsync(stream);
+                }
+                user.PhotoUrl = fileName;
+                await _userManager.UpdateAsync(user);
             }
-
-            // FullName, UserName, Email AutoMapper ile kopyalanır (RegisterViewModel -> User)
-            var user = _mapper.Map<User>(model);
-            user.Password = PasswordHelper.Hash(model.Password, _salt); // düz şifre değil, hash
-            user.Role = "Uye";                                          // yeni kayıtlar her zaman Uye
-            user.PhotoUrl = photoUrl;
-            user.IsActive = true;
-            _userRepository.Add(user);
-            _userRepository.Save();   // Created/Updated AppDbContext'te otomatik dolar
 
             TempData["Mesaj"] = "Kaydınız oluşturuldu, giriş yapabilirsiniz.";
             return RedirectToAction("Login");
@@ -130,9 +124,10 @@ namespace AnketPortal.Controllers
         // ---------------- ÇIKIŞ ----------------
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await _signInManager.SignOutAsync();
             return RedirectToAction("Index", "Survey");
         }
 

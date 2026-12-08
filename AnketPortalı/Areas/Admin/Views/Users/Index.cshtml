@@ -1,0 +1,69 @@
+@model List<UserModel>
+
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var roles = (List<string?>)ViewBag.Roles;
+}
+
+<h2 class="mb-3">Kullanıcılar</h2>
+<p class="text-muted">Rolü değiştirmek için listeden seçip <strong>Kaydet</strong>'e bas. Kullanıcı yeni yetkisini bir sonraki girişinde alır.</p>
+
+@* AJAX isteğinde kullanılacak anti-forgery token *@
+<form id="af">@Html.AntiForgeryToken()</form>
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Ad Soyad</th>
+            <th>Kullanıcı Adı</th>
+            <th>E-posta</th>
+            <th>Rol</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.FullName</td>
+                <td>@user.UserName</td>
+                <td>@user.Email</td>
+                <td>
+                    <select class="form-control form-control-sm js-role">
+                        @foreach (var role in roles)
+                        {
+                            <option value="@role" selected="@(role == user.Role)">@role</option>
+                        }
+                    </select>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-primary js-save-role" data-id="@user.Id">Kaydet</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        // --- ROL DEĞİŞTİR (AJAX) ---
+        $('.js-save-role').on('click', function () {
+            const role = $(this).closest('tr').find('.js-role').val();
+            $.ajax({
+                url: '/Admin/Users/ChangeRole',
+                type: 'POST',
+                data: {
+                    id: $(this).data('id'),
+                    role: role,
+                    __RequestVerificationToken: $('#af input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (res) {
+                    alert(res.message);   // başarılı da olsa başarısız da olsa mesajı göster
+                },
+                error: function () {
+                    alert('Sunucuya ulaşılamadı. Lütfen tekrar deneyin.');
+                }
+            });
+        });
+    </script>
+}

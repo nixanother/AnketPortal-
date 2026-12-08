@@ -24,9 +24,10 @@ namespace AnketPortal.Controllers
         }
 
         // Giriş yapan kullanıcının Id'si cookie'deki NameIdentifier claim'inden okunur
-        private int CurrentUserId()
+        // (Identity'de kullanıcı Id'si string'dir)
+        private string CurrentUserId()
         {
-            return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         }
 
         // Herkes aktif anketleri görebilir
