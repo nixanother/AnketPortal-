@@ -1,6 +1,7 @@
 using AnketPortal.Models;
-using AnketPortal.Models.Repositories;
+using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,22 +11,27 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class QuestionsController : Controller
     {
-        private readonly GenericRepository<Question> _questionRepository;
+        private readonly QuestionRepository _questionRepository;
+        private readonly IMapper _mapper;
 
-        public QuestionsController(GenericRepository<Question> questionRepository)
+        public QuestionsController(QuestionRepository questionRepository, IMapper mapper)
         {
             _questionRepository = questionRepository;
+            _mapper = mapper;
         }
 
         // AJAX: Soru ekler, sayfa yenilenmez. JSON (ResultModel) döner.
+        // JS'ten gelen surveyId ve text alanları QuestionModel'e otomatik dolar.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Add(int surveyId, string text)
+        public IActionResult Add(QuestionModel model)
         {
-            if (string.IsNullOrWhiteSpace(text))
+            if (!ModelState.IsValid)
                 return Json(new ResultModel { Status = false, Message = "Soru metni boş olamaz." });
 
-            var question = new Question { SurveyId = surveyId, Text = text.Trim() };
+            var question = _mapper.Map<Question>(model);   // QuestionModel -> Question
+            question.Text = question.Text.Trim();
+            question.IsActive = true;
             _questionRepository.Add(question);
             _questionRepository.Save();   // Kaydedince question.Id dolar
 
@@ -37,23 +43,20 @@ namespace AnketPortal.Areas.Admin.Controllers
         {
             var question = _questionRepository.GetById(id);
             if (question == null) return NotFound();
-            return View(question);
+            return View(_mapper.Map<QuestionModel>(question));   // View'a entity değil model gider
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(int id, string text)
+        public IActionResult Edit(QuestionModel model)
         {
-            var question = _questionRepository.GetById(id);
+            if (!ModelState.IsValid) return View(model);
+
+            var question = _questionRepository.GetById(model.Id);
             if (question == null) return NotFound();
 
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                ViewBag.Error = "Soru metni boş olamaz.";
-                return View(question);
-            }
-
-            question.Text = text.Trim();
+            _mapper.Map(model, question);   // formdaki değerleri mevcut kaydın üzerine kopyalar
+            question.Text = question.Text.Trim();
             _questionRepository.Update(question);
             _questionRepository.Save();
             return RedirectToAction("Details", "Surveys", new { id = question.SurveyId });

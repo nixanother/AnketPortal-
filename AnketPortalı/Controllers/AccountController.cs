@@ -1,8 +1,9 @@
 using System.Security.Claims;
 using AnketPortal.Helpers;
 using AnketPortal.Models;
-using AnketPortal.Models.Repositories;
+using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -12,13 +13,15 @@ namespace AnketPortal.Controllers
 {
     public class AccountController : Controller
     {
-        private readonly GenericRepository<User> _userRepository;
+        private readonly UserRepository _userRepository;
+        private readonly IMapper _mapper;
         private readonly IWebHostEnvironment _env;   // wwwroot klasörünün yerini bulmak için
         private readonly string _salt;               // appsettings.json'daki MD5Salt
 
-        public AccountController(GenericRepository<User> userRepository, IConfiguration config, IWebHostEnvironment env)
+        public AccountController(UserRepository userRepository, IMapper mapper, IConfiguration config, IWebHostEnvironment env)
         {
             _userRepository = userRepository;
+            _mapper = mapper;
             _env = env;
             _salt = config["AppSettings:MD5Salt"]!;
         }
@@ -39,8 +42,7 @@ namespace AnketPortal.Controllers
             if (!ModelState.IsValid) return View(model);
 
             // Pasif (IsActive = false) kullanıcılar giriş yapamaz
-            var user = _userRepository.Query()
-                .FirstOrDefault(u => u.UserName == model.UserName && u.IsActive);
+            var user = _userRepository.GetActiveByUserName(model.UserName);
 
             // Girilen şifre aynı salt ile hash'lenip DB'deki hash ile karşılaştırılır
             if (user == null || !PasswordHelper.Verify(model.Password, _salt, user.Password))
@@ -89,12 +91,12 @@ namespace AnketPortal.Controllers
             if (!ModelState.IsValid) return View(model);
 
             // Aynı kullanıcı adı veya e-posta daha önce alınmış mı?
-            if (_userRepository.Query().Any(u => u.UserName == model.UserName))
+            if (_userRepository.UserNameExists(model.UserName))
             {
                 ModelState.AddModelError(nameof(model.UserName), "Bu kullanıcı adı alınmış.");
                 return View(model);
             }
-            if (_userRepository.Query().Any(u => u.Email == model.Email))
+            if (_userRepository.EmailExists(model.Email))
             {
                 ModelState.AddModelError(nameof(model.Email), "Bu e-posta ile kayıtlı bir hesap var.");
                 return View(model);
@@ -112,15 +114,12 @@ namespace AnketPortal.Controllers
                 photoUrl = fileName;
             }
 
-            var user = new User
-            {
-                FullName = model.FullName,
-                UserName = model.UserName,
-                Email = model.Email,
-                Password = PasswordHelper.Hash(model.Password, _salt), // düz şifre değil, hash
-                Role = "Uye",                                          // yeni kayıtlar her zaman Uye
-                PhotoUrl = photoUrl
-            };
+            // FullName, UserName, Email AutoMapper ile kopyalanır (RegisterViewModel -> User)
+            var user = _mapper.Map<User>(model);
+            user.Password = PasswordHelper.Hash(model.Password, _salt); // düz şifre değil, hash
+            user.Role = "Uye";                                          // yeni kayıtlar her zaman Uye
+            user.PhotoUrl = photoUrl;
+            user.IsActive = true;
             _userRepository.Add(user);
             _userRepository.Save();   // Created/Updated AppDbContext'te otomatik dolar
 

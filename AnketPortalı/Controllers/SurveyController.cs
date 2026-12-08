@@ -1,9 +1,10 @@
 using System.Security.Claims;
 using AnketPortal.Models;
-using AnketPortal.Models.Repositories;
+using AnketPortal.Repositories;
+using AnketPortal.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace AnketPortal.Controllers
 {
@@ -11,21 +12,15 @@ namespace AnketPortal.Controllers
     // Anket yönetimi (ekle/düzenle/sil) Areas/Admin altındadır.
     public class SurveyController : Controller
     {
-        private readonly GenericRepository<Survey> _surveyRepository;
-        private readonly GenericRepository<Answer> _answerRepository;
+        private readonly SurveyRepository _surveyRepository;
+        private readonly AnswerRepository _answerRepository;
+        private readonly IMapper _mapper;
 
-        public SurveyController(GenericRepository<Survey> surveyRepository, GenericRepository<Answer> answerRepository)
+        public SurveyController(SurveyRepository surveyRepository, AnswerRepository answerRepository, IMapper mapper)
         {
             _surveyRepository = surveyRepository;
             _answerRepository = answerRepository;
-        }
-
-        private Survey? GetSurveyWithDetails(int id)
-        {
-            return _surveyRepository.Query()
-                .Include(s => s.Questions)
-                    .ThenInclude(q => q.Options)
-                .FirstOrDefault(s => s.Id == id);
+            _mapper = mapper;
         }
 
         // Giriş yapan kullanıcının Id'si cookie'deki NameIdentifier claim'inden okunur
@@ -34,22 +29,11 @@ namespace AnketPortal.Controllers
             return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         }
 
-        // Bu kullanıcı bu anketi daha önce cevapladı mı?
-        // Answer -> Option -> Question -> SurveyId zinciriyle kontrol edilir
-        private bool HasAnswered(int surveyId, int userId)
-        {
-            return _answerRepository.Query()
-                .Any(a => a.UserId == userId && a.Option!.Question!.SurveyId == surveyId);
-        }
-
         // Herkes aktif anketleri görebilir
         public IActionResult Index()
         {
-            var surveys = _surveyRepository.Query()
-                .Where(s => s.IsActive)
-                .OrderByDescending(s => s.Created)
-                .ToList();
-            return View(surveys);
+            var surveys = _surveyRepository.GetActiveSurveys();
+            return View(_mapper.Map<List<SurveyModel>>(surveys));
         }
 
         // Ankete katılmak için giriş yapmak gerekir
@@ -57,15 +41,15 @@ namespace AnketPortal.Controllers
         [HttpGet]
         public IActionResult Respond(int id)
         {
-            var survey = GetSurveyWithDetails(id);
+            var survey = _surveyRepository.GetWithDetails(id);
             if (survey == null) return NotFound();
 
-            if (HasAnswered(id, CurrentUserId()))
+            if (_answerRepository.HasAnswered(id, CurrentUserId()))
             {
                 TempData["Mesaj"] = "Bu anketi daha önce cevapladınız.";
                 return RedirectToAction("Results", new { id });
             }
-            return View(survey);
+            return View(_mapper.Map<SurveyModel>(survey));
         }
 
         // answers: soru Id'si -> seçilen seçenek Id'si (formdaki answers[5]=12 gibi)
@@ -73,12 +57,12 @@ namespace AnketPortal.Controllers
         [HttpPost]
         public IActionResult Respond(int id, Dictionary<int, int> answers)
         {
-            var survey = GetSurveyWithDetails(id);
+            var survey = _surveyRepository.GetWithDetails(id);
             if (survey == null) return NotFound();
             if (!survey.IsActive) return RedirectToAction("Index");
 
             var userId = CurrentUserId();
-            if (HasAnswered(id, userId))
+            if (_answerRepository.HasAnswered(id, userId))
             {
                 TempData["Mesaj"] = "Bu anketi daha önce cevapladınız.";
                 return RedirectToAction("Results", new { id });
@@ -93,7 +77,8 @@ namespace AnketPortal.Controllers
             {
                 if (validOptionIds.Contains(optionId))
                 {
-                    _answerRepository.Add(new Answer { OptionId = optionId, UserId = userId });
+                    var model = new AnswerModel { OptionId = optionId, UserId = userId, IsActive = true };
+                    _answerRepository.Add(_mapper.Map<Answer>(model));   // AnswerModel -> Answer
                 }
             }
             _answerRepository.Save();
@@ -104,16 +89,13 @@ namespace AnketPortal.Controllers
 
         public IActionResult Results(int id)
         {
-            var survey = GetSurveyWithDetails(id);
+            var survey = _surveyRepository.GetWithDetails(id);
             if (survey == null) return NotFound();
 
-            var counts = _answerRepository.Query()
-                .GroupBy(a => a.OptionId)
-                .Select(g => new { OptionId = g.Key, Count = g.Count() })
-                .ToDictionary(x => x.OptionId, x => x.Count);
+            var counts = _answerRepository.GetCountsByOption();
 
             ViewBag.Counts = counts;
-            return View(survey);
+            return View(_mapper.Map<SurveyModel>(survey));
         }
     }
 }

@@ -1,5 +1,5 @@
 using AnketPortal.Models;
-using AnketPortal.Models.Repositories;
+using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
@@ -12,10 +12,10 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class SurveysController : Controller
     {
-        private readonly GenericRepository<Survey> _surveyRepository;
+        private readonly SurveyRepository _surveyRepository;
         private readonly IMapper _mapper;   // Survey <-> SurveyModel dönüşümü için
 
-        public SurveysController(GenericRepository<Survey> surveyRepository, IMapper mapper)
+        public SurveysController(SurveyRepository surveyRepository, IMapper mapper)
         {
             _surveyRepository = surveyRepository;
             _mapper = mapper;
@@ -28,7 +28,7 @@ namespace AnketPortal.Areas.Admin.Controllers
                 .Include(s => s.Questions)
                 .OrderByDescending(s => s.Created)
                 .ToList();
-            return View(surveys);
+            return View(_mapper.Map<List<SurveyModel>>(surveys));   // Survey listesi -> SurveyModel listesi
         }
 
         // ---------- Ekleme ----------
@@ -95,7 +95,7 @@ namespace AnketPortal.Areas.Admin.Controllers
         {
             var survey = _surveyRepository.GetById(id);
             if (survey == null) return NotFound();
-            return View(survey);
+            return View(_mapper.Map<SurveyModel>(survey));
         }
 
         [HttpPost, ActionName("Delete")]
@@ -110,13 +110,11 @@ namespace AnketPortal.Areas.Admin.Controllers
         // ---------- Detay: soru ve seçenekler ----------
         public IActionResult Details(int id)
         {
-            var survey = _surveyRepository.Query()
-                .Include(s => s.Questions)
-                    .ThenInclude(q => q.Options)
-                .FirstOrDefault(s => s.Id == id);
+            var survey = _surveyRepository.GetWithDetails(id);
 
             if (survey == null) return NotFound();
-            return View(survey);
+            // Sorular ve seçenekler de QuestionModel / OptionModel'e dönüşür
+            return View(_mapper.Map<SurveyModel>(survey));
         }
 
         // ---------- AJAX: sayfayı yenilemeden aktif/pasif değiştirir ----------

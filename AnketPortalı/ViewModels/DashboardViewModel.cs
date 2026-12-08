@@ -1,5 +1,3 @@
-using AnketPortal.Models;
-
 namespace AnketPortal.ViewModels
 {
     // Admin panelindeki özet sayfası için
@@ -9,6 +7,6 @@ namespace AnketPortal.ViewModels
         public int ActiveSurveyCount { get; set; }
         public int QuestionCount { get; set; }
         public int AnswerCount { get; set; }
-        public List<Survey> LatestSurveys { get; set; } = new();
+        public List<SurveyModel> LatestSurveys { get; set; } = new();
     }
 }

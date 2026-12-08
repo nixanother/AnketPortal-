@@ -1,6 +1,6 @@
 using AnketPortal.Helpers;
 using AnketPortal.Models;
-using AnketPortal.Models.Repositories;
+using AnketPortal.Repositories;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
@@ -12,7 +12,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     {
         sqlOptions.EnableRetryOnFailure();
     }));
+// Repository'ler: ortak GenericRepository + her tablonun kendi repository'si
 builder.Services.AddScoped(typeof(GenericRepository<>));
+builder.Services.AddScoped<SurveyRepository>();
+builder.Services.AddScoped<QuestionRepository>();
+builder.Services.AddScoped<OptionRepository>();
+builder.Services.AddScoped<AnswerRepository>();
+builder.Services.AddScoped<UserRepository>();
 
 // AutoMapper: Mapping/MapProfile.cs içindeki eşleştirmeleri bulup kaydeder
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());

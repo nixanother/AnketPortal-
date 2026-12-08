@@ -1,6 +1,7 @@
 using AnketPortal.Models;
-using AnketPortal.Models.Repositories;
+using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,18 +11,21 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class DashboardController : Controller
     {
-        private readonly GenericRepository<Survey> _surveyRepository;
-        private readonly GenericRepository<Question> _questionRepository;
-        private readonly GenericRepository<Answer> _answerRepository;
+        private readonly SurveyRepository _surveyRepository;
+        private readonly QuestionRepository _questionRepository;
+        private readonly AnswerRepository _answerRepository;
+        private readonly IMapper _mapper;
 
         public DashboardController(
-            GenericRepository<Survey> surveyRepository,
-            GenericRepository<Question> questionRepository,
-            GenericRepository<Answer> answerRepository)
+            SurveyRepository surveyRepository,
+            QuestionRepository questionRepository,
+            AnswerRepository answerRepository,
+            IMapper mapper)
         {
             _surveyRepository = surveyRepository;
             _questionRepository = questionRepository;
             _answerRepository = answerRepository;
+            _mapper = mapper;
         }
 
         public IActionResult Index()
@@ -32,10 +36,7 @@ namespace AnketPortal.Areas.Admin.Controllers
                 ActiveSurveyCount = _surveyRepository.Query().Count(s => s.IsActive),
                 QuestionCount = _questionRepository.Query().Count(),
                 AnswerCount = _answerRepository.Query().Count(),
-                LatestSurveys = _surveyRepository.Query()
-                    .OrderByDescending(s => s.Created)
-                    .Take(5)
-                    .ToList()
+                LatestSurveys = _mapper.Map<List<SurveyModel>>(_surveyRepository.GetLatest(5))
             };
             return View(model);
         }

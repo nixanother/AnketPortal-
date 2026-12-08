@@ -1,4 +1,4 @@
-@model Option
+@model OptionModel
 
 @{
     ViewData["Title"] = "Seçeneği Düzenle";
@@ -6,15 +6,16 @@
 
 <h2>Seçeneği Düzenle</h2>
 
-@if (ViewBag.Error != null)
-{
-    <div class="alert alert-danger mt-3">@ViewBag.Error</div>
-}
+<form asp-action="Edit" method="post" class="mt-3" style="max-width: 640px;">
+    @* Formda görünmeyen ama kaybolmaması gereken alanlar *@
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="QuestionId" />
+    <input type="hidden" asp-for="IsActive" />
 
-<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="mt-3" style="max-width: 640px;">
     <div class="mb-3">
-        <label class="form-label">Seçenek Metni</label>
-        <input type="text" name="text" value="@Model.Text" class="form-control" />
+        <label asp-for="Text" class="form-label"></label>
+        <input asp-for="Text" class="form-control" />
+        <span asp-validation-for="Text" class="text-danger"></span>
     </div>
 
     <button type="submit" class="btn btn-success">Güncelle</button>

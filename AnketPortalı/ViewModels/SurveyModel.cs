@@ -14,5 +14,8 @@ namespace AnketPortal.ViewModels
 
         [Display(Name = "Açıklama")]
         public string? Description { get; set; }
+
+        // Anketin soruları (detay, katılım ve sonuç sayfalarında kullanılır)
+        public List<QuestionModel> Questions { get; set; } = new();
     }
 }

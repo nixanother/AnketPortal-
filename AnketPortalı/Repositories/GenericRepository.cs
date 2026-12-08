@@ -1,6 +1,7 @@
+using AnketPortal.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace AnketPortal.Models.Repositories
+namespace AnketPortal.Repositories
 {
     // Tüm tablolar için ortak veritabanı işlemleri (ekle, sil, güncelle, getir, kaydet)
     public class GenericRepository<T> where T : class

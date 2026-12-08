@@ -1,6 +1,7 @@
 using AnketPortal.Models;
-using AnketPortal.Models.Repositories;
+using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,27 +11,32 @@ namespace AnketPortal.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class OptionsController : Controller
     {
-        private readonly GenericRepository<Option> _optionRepository;
-        private readonly GenericRepository<Question> _questionRepository;
+        private readonly OptionRepository _optionRepository;
+        private readonly QuestionRepository _questionRepository;
+        private readonly IMapper _mapper;
 
-        public OptionsController(GenericRepository<Option> optionRepository, GenericRepository<Question> questionRepository)
+        public OptionsController(OptionRepository optionRepository, QuestionRepository questionRepository, IMapper mapper)
         {
             _optionRepository = optionRepository;
             _questionRepository = questionRepository;
+            _mapper = mapper;
         }
 
         // AJAX: Seçenek ekler, sayfa yenilenmez. JSON (ResultModel) döner.
+        // JS'ten gelen questionId ve text alanları OptionModel'e otomatik dolar.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Add(int questionId, string text)
+        public IActionResult Add(OptionModel model)
         {
-            if (string.IsNullOrWhiteSpace(text))
+            if (!ModelState.IsValid)
                 return Json(new ResultModel { Status = false, Message = "Seçenek metni boş olamaz." });
 
-            if (_questionRepository.GetById(questionId) == null)
+            if (_questionRepository.GetById(model.QuestionId) == null)
                 return Json(new ResultModel { Status = false, Message = "Soru bulunamadı." });
 
-            var option = new Option { QuestionId = questionId, Text = text.Trim() };
+            var option = _mapper.Map<Option>(model);   // OptionModel -> Option
+            option.Text = option.Text.Trim();
+            option.IsActive = true;
             _optionRepository.Add(option);
             _optionRepository.Save();   // Kaydedince option.Id dolar
 
@@ -42,23 +48,20 @@ namespace AnketPortal.Areas.Admin.Controllers
         {
             var option = _optionRepository.GetById(id);
             if (option == null) return NotFound();
-            return View(option);
+            return View(_mapper.Map<OptionModel>(option));   // View'a entity değil model gider
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(int id, string text)
+        public IActionResult Edit(OptionModel model)
         {
-            var option = _optionRepository.GetById(id);
+            if (!ModelState.IsValid) return View(model);
+
+            var option = _optionRepository.GetById(model.Id);
             if (option == null) return NotFound();
 
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                ViewBag.Error = "Seçenek metni boş olamaz.";
-                return View(option);
-            }
-
-            option.Text = text.Trim();
+            _mapper.Map(model, option);   // formdaki değerleri mevcut kaydın üzerine kopyalar
+            option.Text = option.Text.Trim();
             _optionRepository.Update(option);
             _optionRepository.Save();
 
