@@ -1,9 +1,11 @@
+using AnketPortal.Hubs;
 using AnketPortal.Models;
 using AnketPortal.ViewModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace AnketPortal.Controllers
 {
@@ -16,14 +18,16 @@ namespace AnketPortal.Controllers
         private readonly SignInManager<AppUser> _signInManager;
         private readonly IMapper _mapper;
         private readonly IWebHostEnvironment _env;   // wwwroot klasörünün yerini bulmak için
+        private readonly IHubContext<AnketHub> _anketHub;   // SignalR ile admin paneline mesaj göndermek için
 
         public AccountController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager,
-                                 IMapper mapper, IWebHostEnvironment env)
+                                 IMapper mapper, IWebHostEnvironment env, IHubContext<AnketHub> anketHub)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _mapper = mapper;
             _env = env;
+            _anketHub = anketHub;
         }
 
         // ---------------- GİRİŞ ----------------
@@ -116,6 +120,10 @@ namespace AnketPortal.Controllers
                 user.PhotoUrl = fileName;
                 await _userManager.UpdateAsync(user);
             }
+
+            // SignalR: admin paneline "yeni üye" bildirimi ve güncel üye sayısı
+            int userCount = _userManager.Users.Count();
+            await _anketHub.Clients.All.SendAsync("onUserAdd", userCount, user.FullName);
 
             TempData["Mesaj"] = "Kaydınız oluşturuldu, giriş yapabilirsiniz.";
             return RedirectToAction("Login");

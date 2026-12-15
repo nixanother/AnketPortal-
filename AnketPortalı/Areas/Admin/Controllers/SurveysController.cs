@@ -1,9 +1,11 @@
+using AnketPortal.Hubs;
 using AnketPortal.Models;
 using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnketPortal.Areas.Admin.Controllers
@@ -14,11 +16,21 @@ namespace AnketPortal.Areas.Admin.Controllers
     {
         private readonly SurveyRepository _surveyRepository;
         private readonly IMapper _mapper;   // Survey <-> SurveyModel dönüşümü için
+        private readonly IHubContext<AnketHub> _anketHub;   // SignalR ile canlı bildirim
 
-        public SurveysController(SurveyRepository surveyRepository, IMapper mapper)
+        public SurveysController(SurveyRepository surveyRepository, IMapper mapper, IHubContext<AnketHub> anketHub)
         {
             _surveyRepository = surveyRepository;
             _mapper = mapper;
+            _anketHub = anketHub;
+        }
+
+        // SignalR: güncel anket sayılarını ve bir mesajı admin paneline gönderir
+        private async Task SendSurveyCounts(string message)
+        {
+            int surveyCount = _surveyRepository.Query().Count();
+            int activeCount = _surveyRepository.Query().Count(s => s.IsActive);
+            await _anketHub.Clients.All.SendAsync("onSurveyChange", surveyCount, activeCount, message);
         }
 
         // ---------- Listeleme ----------
@@ -40,7 +52,7 @@ namespace AnketPortal.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(SurveyModel model)
+        public async Task<IActionResult> Create(SurveyModel model)
         {
             if (!ModelState.IsValid) return View(model);
 
@@ -51,6 +63,7 @@ namespace AnketPortal.Areas.Admin.Controllers
             var survey = _mapper.Map<Survey>(model);
             _surveyRepository.Add(survey);
             _surveyRepository.Save();
+            await SendSurveyCounts("Yeni anket eklendi: " + survey.Title);
 
             // Anket oluşturulunca soru eklemek için detay sayfasına gidilir
             return RedirectToAction("Details", new { id = survey.Id });
@@ -69,7 +82,7 @@ namespace AnketPortal.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(int id, SurveyModel model)
+        public async Task<IActionResult> Edit(int id, SurveyModel model)
         {
             if (id != model.Id) return BadRequest();
             if (!ModelState.IsValid) return View(model);
@@ -86,6 +99,7 @@ namespace AnketPortal.Areas.Admin.Controllers
 
             _surveyRepository.Update(survey);
             _surveyRepository.Save();
+            await SendSurveyCounts("Anket güncellendi: " + survey.Title);
             return RedirectToAction("Index");
         }
 
@@ -100,10 +114,11 @@ namespace AnketPortal.Areas.Admin.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public IActionResult DeleteConfirmed(int id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             _surveyRepository.Delete(id);
             _surveyRepository.Save();
+            await SendSurveyCounts("Bir anket silindi.");
             return RedirectToAction("Index");
         }
 
@@ -120,7 +135,7 @@ namespace AnketPortal.Areas.Admin.Controllers
         // ---------- AJAX: sayfayı yenilemeden aktif/pasif değiştirir ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult ToggleActive(int id)
+        public async Task<IActionResult> ToggleActive(int id)
         {
             var survey = _surveyRepository.GetById(id);
             if (survey == null) return NotFound();
@@ -128,6 +143,7 @@ namespace AnketPortal.Areas.Admin.Controllers
             survey.IsActive = !survey.IsActive;
             _surveyRepository.Update(survey);
             _surveyRepository.Save();
+            await SendSurveyCounts(survey.Title + (survey.IsActive ? " aktif yapıldı." : " pasif yapıldı."));
 
             return Json(new { isActive = survey.IsActive });
         }

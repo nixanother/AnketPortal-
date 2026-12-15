@@ -13,13 +13,13 @@
 
 <!-- Özet kartları (SB Admin 2 stili) -->
 <div class="row">
-    <div class="col-xl-3 col-md-6 mb-4">
+    <div class="col-xl col-md-6 mb-4">
         <div class="card border-left-primary shadow h-100 py-2">
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam Anket</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.SurveyCount</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="surveyCount">@Model.SurveyCount</div>
                     </div>
                     <div class="col-auto"><i class="fas fa-poll fa-2x text-gray-300"></i></div>
                 </div>
@@ -27,13 +27,13 @@
         </div>
     </div>
 
-    <div class="col-xl-3 col-md-6 mb-4">
+    <div class="col-xl col-md-6 mb-4">
         <div class="card border-left-success shadow h-100 py-2">
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Aktif Anket</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.ActiveSurveyCount</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="activeCount">@Model.ActiveSurveyCount</div>
                     </div>
                     <div class="col-auto"><i class="fas fa-check-circle fa-2x text-gray-300"></i></div>
                 </div>
@@ -41,13 +41,13 @@
         </div>
     </div>
 
-    <div class="col-xl-3 col-md-6 mb-4">
+    <div class="col-xl col-md-6 mb-4">
         <div class="card border-left-info shadow h-100 py-2">
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Toplam Soru</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.QuestionCount</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="questionCount">@Model.QuestionCount</div>
                     </div>
                     <div class="col-auto"><i class="fas fa-question-circle fa-2x text-gray-300"></i></div>
                 </div>
@@ -55,18 +55,46 @@
         </div>
     </div>
 
-    <div class="col-xl-3 col-md-6 mb-4">
+    <div class="col-xl col-md-6 mb-4">
         <div class="card border-left-warning shadow h-100 py-2">
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Toplam Cevap</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.AnswerCount</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="answerCount">@Model.AnswerCount</div>
                     </div>
                     <div class="col-auto"><i class="fas fa-comments fa-2x text-gray-300"></i></div>
                 </div>
             </div>
         </div>
+    </div>
+
+    <div class="col-xl col-md-6 mb-4">
+        <div class="card border-left-dark shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">Üye Sayısı</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="userCount">@Model.UserCount</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SignalR: anlık bildirim kutusu ve canlı akış -->
+<div id="liveAlert" class="alert alert-info" style="display:none;"></div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Canlı Akış</h6>
+        <span id="hubStatus" class="badge badge-secondary">Bağlanıyor...</span>
+    </div>
+    <div class="card-body">
+        <p id="liveEmpty" class="text-muted mb-0">Bu sayfa açıkken olan her şey (yeni cevap, yeni üye, anket değişikliği) burada sayfa yenilenmeden görünür.</p>
+        <ul id="liveList" class="list-group"></ul>
     </div>
 </div>
 
@@ -110,3 +138,82 @@
         }
     </div>
 </div>
+
+
+@section Scripts {
+    <script>
+        // ---------- SignalR bağlantısı ----------
+        // Program.cs'deki MapHub<AnketHub>("/anket-hub") adresine bağlanır
+        var connection = new signalR.HubConnectionBuilder()
+            .withUrl("/anket-hub")
+            .withAutomaticReconnect()   // bağlantı koparsa kendisi tekrar dener
+            .build();
+
+        // Ekranın üstünde 5 saniyelik bildirim gösterir
+        function showAlert(message, cssClass) {
+            $("#liveAlert")
+                .stop(true, true)
+                .removeClass()
+                .addClass("alert " + cssClass)
+                .text(message)
+                .show()
+                .fadeOut(5000);
+        }
+
+        // Canlı akış listesine saatle birlikte yeni bir satır ekler (en yeni en üstte)
+        function addToFeed(message) {
+            $("#liveEmpty").hide();
+            var time = new Date().toLocaleTimeString("tr-TR");
+            var li = $('<li class="list-group-item"></li>').text(time + " — " + message);   // .text() -> XSS koruması
+            $("#liveList").prepend(li);
+        }
+
+        // Bir üye ankete cevap verdi (SurveyController.Respond)
+        connection.on("onAnswerAdd", function (answerCount, fullName, surveyTitle) {
+            $("#answerCount").text(answerCount);
+            var message = fullName + ", \"" + surveyTitle + "\" anketini cevapladı.";
+            showAlert(message, "alert-success");
+            addToFeed(message);
+        });
+
+        // Yeni üye kaydoldu (AccountController.Register)
+        connection.on("onUserAdd", function (userCount, fullName) {
+            $("#userCount").text(userCount);
+            var message = "Yeni üye kaydoldu: " + fullName;
+            showAlert(message, "alert-info");
+            addToFeed(message);
+        });
+
+        // Anket eklendi / güncellendi / silindi / aktif-pasif yapıldı (SurveysController)
+        connection.on("onSurveyChange", function (surveyCount, activeCount, message) {
+            $("#surveyCount").text(surveyCount);
+            $("#activeCount").text(activeCount);
+            showAlert(message, "alert-warning");
+            addToFeed(message);
+        });
+
+        // Soru eklendi / silindi (QuestionsController)
+        connection.on("onQuestionChange", function (questionCount) {
+            $("#questionCount").text(questionCount);
+        });
+
+        // Bağlantı durumunu sağ üstteki etikette göster
+        connection.onreconnecting(function () {
+            $("#hubStatus").removeClass().addClass("badge badge-warning").text("Yeniden bağlanıyor...");
+        });
+        connection.onreconnected(function () {
+            $("#hubStatus").removeClass().addClass("badge badge-success").text("Canlı");
+        });
+
+        // Bağlantıyı başlat
+        connection.start()
+            .then(function () {
+                $("#hubStatus").removeClass().addClass("badge badge-success").text("Canlı");
+                console.log("SignalR bağlantısı başarılı");
+            })
+            .catch(function (err) {
+                $("#hubStatus").removeClass().addClass("badge badge-danger").text("Bağlantı yok");
+                console.error("SignalR bağlantı hatası: " + err);
+            });
+    </script>
+}

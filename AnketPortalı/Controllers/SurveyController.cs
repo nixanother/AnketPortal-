@@ -1,10 +1,12 @@
 using System.Security.Claims;
+using AnketPortal.Hubs;
 using AnketPortal.Models;
 using AnketPortal.Repositories;
 using AnketPortal.ViewModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace AnketPortal.Controllers
 {
@@ -15,12 +17,15 @@ namespace AnketPortal.Controllers
         private readonly SurveyRepository _surveyRepository;
         private readonly AnswerRepository _answerRepository;
         private readonly IMapper _mapper;
+        private readonly IHubContext<AnketHub> _anketHub;   // SignalR ile admin paneline mesaj göndermek için
 
-        public SurveyController(SurveyRepository surveyRepository, AnswerRepository answerRepository, IMapper mapper)
+        public SurveyController(SurveyRepository surveyRepository, AnswerRepository answerRepository,
+                                IMapper mapper, IHubContext<AnketHub> anketHub)
         {
             _surveyRepository = surveyRepository;
             _answerRepository = answerRepository;
             _mapper = mapper;
+            _anketHub = anketHub;
         }
 
         // Giriş yapan kullanıcının Id'si cookie'deki NameIdentifier claim'inden okunur
@@ -56,7 +61,7 @@ namespace AnketPortal.Controllers
         // answers: soru Id'si -> seçilen seçenek Id'si (formdaki answers[5]=12 gibi)
         [Authorize]
         [HttpPost]
-        public IActionResult Respond(int id, Dictionary<int, int> answers)
+        public async Task<IActionResult> Respond(int id, Dictionary<int, int> answers)
         {
             var survey = _surveyRepository.GetWithDetails(id);
             if (survey == null) return NotFound();
@@ -83,6 +88,11 @@ namespace AnketPortal.Controllers
                 }
             }
             _answerRepository.Save();
+
+            // SignalR: admin paneli açıksa toplam cevap sayısı ve bildirim canlı güncellenir
+            int answerCount = _answerRepository.Query().Count();
+            var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
+            await _anketHub.Clients.All.SendAsync("onAnswerAdd", answerCount, fullName, survey.Title);
 
             TempData["Mesaj"] = "Cevaplarınız kaydedildi, teşekkürler!";
             return RedirectToAction("Results", new { id });

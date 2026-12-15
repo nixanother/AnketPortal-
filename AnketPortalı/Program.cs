@@ -1,4 +1,5 @@
 using AnketPortal.Helpers;
+using AnketPortal.Hubs;
 using AnketPortal.Models;
 using AnketPortal.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -52,6 +53,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// SignalR: yönetim paneline canlı (sayfa yenilemeden) bildirim göndermek için
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -116,5 +120,7 @@ app.MapControllerRoute(
     pattern: "{controller=Survey}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// SignalR bağlantı adresi: tarayıcı buraya bağlanır
+app.MapHub<AnketHub>("/anket-hub");
 
 app.Run();
