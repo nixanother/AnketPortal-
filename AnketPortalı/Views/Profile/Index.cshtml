@@ -1,0 +1,114 @@
+@model ProfileViewModel
+
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<h2 class="mb-3">Profilim</h2>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+<div class="row g-4">
+    <!-- Sol: kullanıcı bilgileri ve katıldığı anketler -->
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-body d-flex align-items-center gap-3">
+                @if (string.IsNullOrEmpty(Model.Info.PhotoUrl))
+                {
+                    @* Fotoğraf yoksa adının baş harfi gösterilir *@
+                    <div class="profile-initial">@(Model.Info.FullName.Length > 0 ? Model.Info.FullName.Substring(0, 1).ToUpper() : "?")</div>
+                }
+                else
+                {
+                    <img src="~/userPhotos/@Model.Info.PhotoUrl" alt="Profil fotoğrafı" class="profile-photo" />
+                }
+                <div>
+                    <h4 class="mb-1">@Model.Info.FullName</h4>
+                    <div class="text-muted">Kullanıcı adı: @Model.Info.UserName</div>
+                    <div class="text-muted">@Model.Info.Email</div>
+                    <span class="badge bg-primary mt-1">@Model.Info.Role</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><strong>Katıldığım Anketler</strong> (@Model.AnsweredSurveys.Count)</div>
+            <div class="card-body">
+                @if (!Model.AnsweredSurveys.Any())
+                {
+                    <p class="text-muted mb-0">Henüz bir ankete katılmadın. <a asp-controller="Survey" asp-action="Index">Anketlere göz at.</a></p>
+                }
+                else
+                {
+                    <ul class="list-group">
+                        @foreach (var survey in Model.AnsweredSurveys)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>@survey.Title</span>
+                                <a asp-controller="Survey" asp-action="Results" asp-route-id="@survey.Id" class="btn btn-sm btn-outline-secondary">Sonuçlar</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ: formlar -->
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header"><strong>Bilgilerimi Güncelle</strong></div>
+            <div class="card-body">
+                @* enctype: fotoğraf dosyası gönderebilmek için gerekli *@
+                <form asp-action="UpdateInfo" method="post" enctype="multipart/form-data">
+                    <span asp-validation-for="Edit" class="text-danger d-block mb-2"></span>
+
+                    <div class="mb-3">
+                        <label asp-for="Edit.FullName" class="form-label"></label>
+                        <input asp-for="Edit.FullName" class="form-control" />
+                        <span asp-validation-for="Edit.FullName" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Edit.Email" class="form-label"></label>
+                        <input asp-for="Edit.Email" class="form-control" />
+                        <span asp-validation-for="Edit.Email" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Edit.PhotoFile" class="form-label"></label>
+                        <input asp-for="Edit.PhotoFile" type="file" class="form-control" accept="image/*" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><strong>Şifre Değiştir</strong></div>
+            <div class="card-body">
+                <form asp-action="ChangePassword" method="post">
+                    <span asp-validation-for="Password" class="text-danger d-block mb-2"></span>
+
+                    <div class="mb-3">
+                        <label asp-for="Password.CurrentPassword" class="form-label"></label>
+                        <input asp-for="Password.CurrentPassword" class="form-control" />
+                        <span asp-validation-for="Password.CurrentPassword" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password.NewPassword" class="form-label"></label>
+                        <input asp-for="Password.NewPassword" class="form-control" />
+                        <span asp-validation-for="Password.NewPassword" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password.NewPasswordConfirm" class="form-label"></label>
+                        <input asp-for="Password.NewPasswordConfirm" class="form-control" />
+                        <span asp-validation-for="Password.NewPasswordConfirm" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn btn-warning">Şifreyi Değiştir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

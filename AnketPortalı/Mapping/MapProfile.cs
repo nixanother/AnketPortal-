@@ -23,6 +23,7 @@ namespace AnketPortal.Mapping
             // Identity tabloları
             CreateMap<AppUser, UserModel>();
             CreateMap<AppRole, RoleModel>();
+            CreateMap<AppUser, ProfileEditModel>();   // profil düzenleme formunu doldurmak için
 
             // Kayıt formu -> AppUser (FullName, UserName, Email kopyalanır).
             // Şifre kopyalanmaz; UserManager.CreateAsync şifreyi kendisi hash'ler.

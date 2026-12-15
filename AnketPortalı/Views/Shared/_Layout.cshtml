@@ -13,13 +13,16 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-dark app-navbar mb-4">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Survey" asp-action="Index">📊 Anket Portalı</a>
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">📊 Anket Portalı</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Menüyü aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Survey" asp-action="Index">Anketler</a>
                         </li>
@@ -34,6 +37,9 @@
                                     <a class="nav-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim Paneli</a>
                                 </li>
                             }
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Profile" asp-action="Index">Profilim</a>
+                            </li>
                             <li class="nav-item">
                                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                                     <button type="submit" class="nav-link btn btn-link">Çıkış (@User.FindFirst("FullName")?.Value)</button>

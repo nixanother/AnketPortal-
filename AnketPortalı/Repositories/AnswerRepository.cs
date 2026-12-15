@@ -17,6 +17,16 @@ namespace AnketPortal.Repositories
                 .Any(a => a.UserId == userId && a.Option!.Question!.SurveyId == surveyId);
         }
 
+        // Profil sayfası için: kullanıcının cevapladığı anketler (her anket bir kez)
+        public List<Survey> GetAnsweredSurveys(string userId)
+        {
+            return Query()
+                .Where(a => a.UserId == userId)
+                .Select(a => a.Option!.Question!.Survey!)
+                .Distinct()
+                .ToList();
+        }
+
         // Sonuç sayfası için: her şıkkı kaç kişinin seçtiği (şık Id'si -> sayı)
         public Dictionary<int, int> GetCountsByOption()
         {

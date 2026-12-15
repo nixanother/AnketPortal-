@@ -50,6 +50,13 @@ namespace AnketPortal.Controllers
             var survey = _surveyRepository.GetWithDetails(id);
             if (survey == null) return NotFound();
 
+            // Pasif ankete adres çubuğundan da girilemesin
+            if (!survey.IsActive)
+            {
+                TempData["Mesaj"] = "Bu anket şu an aktif değil.";
+                return RedirectToAction("Index");
+            }
+
             if (_answerRepository.HasAnswered(id, CurrentUserId()))
             {
                 TempData["Mesaj"] = "Bu anketi daha önce cevapladınız.";

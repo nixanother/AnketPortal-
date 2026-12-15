@@ -114,10 +114,10 @@ app.MapControllerRoute(
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-// Genel arayüz: açılışta anket listesi
+// Genel arayüz: açılışta ana sayfa
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Survey}/{action=Index}/{id?}")
+    pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 // SignalR bağlantı adresi: tarayıcı buraya bağlanır

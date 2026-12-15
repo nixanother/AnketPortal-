@@ -27,6 +27,12 @@ namespace AnketPortal.Helpers
         public override IdentityError PasswordRequiresUpper()
             => new() { Code = nameof(PasswordRequiresUpper), Description = "Şifrede en az bir büyük harf (A-Z) olmalıdır." };
 
+        public override IdentityError PasswordMismatch()
+            => new() { Code = nameof(PasswordMismatch), Description = "Mevcut şifre hatalı." };
+
+        public override IdentityError InvalidEmail(string? email)
+            => new() { Code = nameof(InvalidEmail), Description = $"'{email}' geçerli bir e-posta adresi değil." };
+
         public override IdentityError DuplicateRoleName(string role)
             => new() { Code = nameof(DuplicateRoleName), Description = $"'{role}' rolü zaten var." };
     }
