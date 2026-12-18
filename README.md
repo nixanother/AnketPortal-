@@ -5,7 +5,7 @@ ASP.NET Core MVC ile hazırlanmış; yöneticinin anket oluşturduğu, üyelerin
 
 **Öğrenci:** Zeynep Hüma Esen
 
-**Tanıtım videosu:** _(YouTube linki buraya eklenecek)_
+**Tanıtım videosu:** https://youtu.be/Lmmz-6g42Ow
 
 ## Özellikler
 
