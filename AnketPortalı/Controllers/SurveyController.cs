@@ -68,6 +68,7 @@ namespace AnketPortal.Controllers
         // answers: soru Id'si -> seçilen seçenek Id'si (formdaki answers[5]=12 gibi)
         [Authorize]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Respond(int id, Dictionary<int, int> answers)
         {
             var survey = _surveyRepository.GetWithDetails(id);

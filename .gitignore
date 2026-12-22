@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Kullanicilarin yukledigi profil fotograflari (kisisel veri, GitHub'a yuklenmez)
+**/wwwroot/userPhotos/
